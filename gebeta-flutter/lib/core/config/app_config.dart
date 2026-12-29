@@ -1,0 +1,31 @@
+/// App-wide constants and storage keys matching Expo's config.ts.
+class AppConfig {
+  static const String appName = 'Gebeta';
+
+  static const String storageDataKey = 'gebeta.data.v2';
+  static const String storageSessionKey = 'gebeta.session.v1';
+  static const String storageRecoveryKey = 'gebeta.recovery.v1';
+  static const String storagePreferencesKey = 'gebeta.preferences.v1';
+  static const String storageCheckoutDraftKey = 'gebeta.checkout.draft';
+  static const String storageCheckoutRequestKey = 'gebeta.checkout.request';
+  static const String storageCheckoutReceiptKey = 'gebeta.checkout.receipt';
+  static const String storageGuestIdKey = 'gebeta.guest.id';
+  static const String storagePlaceholderOrdersKey = 'gebeta.placeholder-orders.v1';
+  static const String storagePlaceholderProfileKey = 'gebeta.placeholder-profile.v1';
+  static const String storagePlaceholderFeedbackKey = 'gebeta.placeholder-feedback.v1';
+
+  static const String seedCustomerId = 'user-customer';
+  static const bool demoOrderProgressEnabled = true;
+}
+
+/// DEMO ONLY: Kept isolated from production logic, matching expo/demo/credentials.ts.
+class DemoCredentials {
+  static const String verificationCode = '123456';
+  static const String seedPassword = 'Gebeta2026!';
+  static const String customerEmail = 'customer@gebeta.com';
+  static const String customerRole = 'Customer';
+
+  static const List<({String role, String email})> accounts = [
+    (role: customerRole, email: customerEmail),
+  ];
+}

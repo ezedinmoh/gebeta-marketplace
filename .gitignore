@@ -1,0 +1,29 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment & secrets
+.env
+.env*.local
+!.env.example
+
+# Local databases
+*.db
+*.db-journal
+*.sqlite
+*.sqlite-journal
+
+# Flutter / Dart artifacts
+gebeta-flutter/build/
+gebeta-flutter/.dart_tool/
+gebeta-flutter/.flutter-plugins
+gebeta-flutter/.flutter-plugins-dependencies
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

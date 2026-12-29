@@ -1,0 +1,520 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/data/catalog_data.dart';
+import '../../core/models/models.dart';
+import '../../core/state/gebeta_state.dart';
+import '../../core/theme/gebeta_theme.dart';
+import '../../core/theme/gebeta_tokens.dart';
+import '../../core/utils/commerce.dart';
+import '../../core/widgets/gebeta_image.dart';
+import '../../core/widgets/gebeta_logo.dart';
+import '../../core/widgets/order_widgets.dart';
+
+const _nextSteps = ['Order Placed', 'Preparing', 'Partner Assigned', 'On the Way', 'Delivered'];
+
+class OrderPlacedScreen extends StatefulWidget {
+  const OrderPlacedScreen({super.key, required this.orderId});
+
+  final String orderId;
+
+  @override
+  State<OrderPlacedScreen> createState() => _OrderPlacedScreenState();
+}
+
+class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
+  bool _copied = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.read<GebetaOrdersState>().consumeCelebrate(widget.orderId)) {
+        HapticFeedback.heavyImpact();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ordersState = context.watch<GebetaOrdersState>();
+    final catalog = context.watch<GebetaCatalogState>();
+    final account = context.watch<GebetaAccountState>();
+    final order = ordersState.orders.cast<Order?>().firstWhere(
+          (o) => o!.id == widget.orderId,
+          orElse: () => null,
+        );
+    final List<Order> related = order != null && order.requestId != null
+        ? ordersState.orders.where((o) => o.requestId == order.requestId).toList()
+        : (order != null ? [order] : <Order>[]);
+    final firstItem = order?.items.isNotEmpty == true ? order!.items.first : null;
+    final firstProduct = firstItem != null ? catalog.getProduct(firstItem.productId) : null;
+    final itemCount = related.fold<int>(
+      0,
+      (s, o) => s + o.items.fold<int>(0, (i, l) => i + l.quantity),
+    );
+    final lineCount = related.fold<int>(0, (s, o) => s + o.items.length);
+    final total = related.fold<num>(0, (s, o) => s + o.total);
+    final storeNames = related
+        .map((o) => catalog.getVendor(o.shopId)?.name ?? 'Local store')
+        .toList();
+    final firstName = (order?.checkout?.name.trim().split(' ').first ?? '').isNotEmpty
+        ? order!.checkout!.name.trim().split(' ').first
+        : (account.name.trim().split(' ').first.isNotEmpty
+            ? account.name.trim().split(' ').first
+            : 'there');
+    final provider = transferProviders.cast<TransferProvider?>().firstWhere(
+          (p) => p!.id == order?.checkout?.provider,
+          orElse: () => null,
+        );
+    final paymentStatus = order?.checkout?.paymentStatus == 'PAID'
+        ? 'Payment verified'
+        : order?.checkout?.paymentStatus == 'PENDING_VERIFICATION'
+            ? 'Receipt sent · waiting for the store to verify'
+            : 'Payment pending';
+    final pad = MediaQuery.paddingOf(context);
+
+    return Scaffold(
+      backgroundColor: GebetaColors.plum,
+      body: Stack(
+        children: [
+          Positioned(
+            top: -120,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: 420,
+                height: 420,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: GebetaColors.plumGlow.withValues(alpha: 0.55),
+                ),
+              ),
+            ),
+          ),
+          SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              pad.top + 14,
+              18,
+              (pad.bottom + 28).clamp(32.0, 56.0),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: order != null
+                              ? OrderStatusBadge(status: order.status, riderId: order.riderId)
+                              : const SizedBox.shrink(),
+                        ),
+                        GestureDetector(
+                          onTap: () => context.go('/'),
+                          child: const GebetaLogo(size: 30, onDark: true),
+                        ),
+                        Expanded(
+                          child: Text(
+                            'ORDER CONFIRMED',
+                            textAlign: TextAlign.right,
+                            style: GebetaText.body(
+                              size: 9,
+                              weight: FontWeight.w800,
+                              color: GebetaColors.orange,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    if (order == null) ...[
+                      const Icon(LucideIcons.shoppingBag, size: 36, color: GebetaColors.ivory),
+                      const SizedBox(height: 12),
+                      Text('Order not available', style: GebetaText.display(size: 24, color: GebetaColors.ivory)),
+                      const SizedBox(height: 14),
+                      ElevatedButton(
+                        onPressed: () => context.go('/orders'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: GebetaColors.ivory,
+                          foregroundColor: GebetaColors.plum,
+                        ),
+                        child: const Text('Your saved orders'),
+                      ),
+                    ] else ...[
+                      Container(
+                        width: 92,
+                        height: 92,
+                        decoration: BoxDecoration(
+                          color: GebetaColors.green,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: GebetaColors.greenDark, width: 8),
+                        ),
+                        child: const Icon(LucideIcons.check, size: 42, color: GebetaColors.plumDark),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'THANK YOU FOR ORDERING LOCAL',
+                        style: GebetaText.body(
+                          size: 9,
+                          weight: FontWeight.w800,
+                          color: GebetaColors.green,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Order placed!',
+                        style: GebetaText.display(
+                          size: 34,
+                          color: GebetaColors.ivory,
+                          letterSpacing: -1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Thanks, $firstName. ${related.length > 1 ? 'Your order from ${related.length} stores is in.' : '${storeNames.first} has your order.'}',
+                        textAlign: TextAlign.center,
+                        style: GebetaText.body(size: 14, color: GebetaColors.plumSoft),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: GebetaColors.ivory,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < related.length; i++) ...[
+                              if (i > 0) const Divider(color: GebetaColors.line, height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          related.length > 1 ? storeNames[i].toUpperCase() : 'YOUR ORDER NUMBER',
+                                          style: GebetaText.body(
+                                            size: 9,
+                                            weight: FontWeight.w800,
+                                            color: GebetaColors.greenDark,
+                                            letterSpacing: 1.2,
+                                          ),
+                                        ),
+                                        SelectableText(
+                                          'Order ${orderNumber(related[i].id)}',
+                                          style: GebetaText.body(
+                                            size: 17,
+                                            weight: FontWeight.w700,
+                                            color: GebetaColors.plum,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      await Clipboard.setData(ClipboardData(text: orderNumber(related[i].id)));
+                                      if (mounted) {
+                                        setState(() => _copied = true);
+                                        Timer(const Duration(seconds: 2), () {
+                                          if (mounted) setState(() => _copied = false);
+                                        });
+                                      }
+                                    },
+                                    icon: const Icon(LucideIcons.copy, size: 15, color: GebetaColors.plum),
+                                    label: const Text('Copy'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: GebetaColors.plum,
+                                      side: const BorderSide(color: GebetaColors.line),
+                                      backgroundColor: GebetaColors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (_copied)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  margin: const EdgeInsets.only(top: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: GebetaColors.greenSoft,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    'Copied',
+                                    style: GebetaText.body(
+                                      size: 11.5,
+                                      weight: FontWeight.w700,
+                                      color: GebetaColors.greenDark,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: GebetaColors.ivory,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                if (firstProduct != null)
+                                  Container(
+                                    width: 68,
+                                    height: 68,
+                                    decoration: BoxDecoration(
+                                      color: GebetaColors.plumSoft,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    padding: const EdgeInsets.all(5),
+                                    child: GebetaImage(src: firstProduct.image),
+                                  ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '$itemCount ITEM${itemCount == 1 ? '' : 'S'}',
+                                        style: GebetaText.body(
+                                          size: 9,
+                                          weight: FontWeight.w800,
+                                          color: GebetaColors.greenDark,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${firstItem?.name ?? ''}${lineCount > 1 ? ' +${lineCount - 1} more' : ''}',
+                                        style: GebetaText.body(size: 14.5, weight: FontWeight.w700),
+                                      ),
+                                      Text(
+                                        storeNames.join(' · '),
+                                        style: GebetaText.body(size: 12, color: GebetaColors.mutedInk),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  formatPrice(total),
+                                  style: GebetaText.body(
+                                    size: 15,
+                                    weight: FontWeight.w700,
+                                    color: GebetaColors.plum,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(color: GebetaColors.line, height: 22),
+                            _DetailRow(
+                              label: 'Payment',
+                              value: '${order.paymentMethod}${provider != null ? ' · ${provider.name}' : ''}',
+                              note: paymentStatus,
+                            ),
+                            const Divider(color: GebetaColors.line, height: 18),
+                            _DetailRow(label: 'Delivery address', value: order.address),
+                            const Divider(color: GebetaColors.line, height: 18),
+                            _DetailRow(
+                              label: 'Estimated delivery',
+                              value: '${order.deliveryMinutes}–${order.deliveryMinutes + 10} min',
+                              note: 'Estimated arrival window',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: GebetaColors.plumDark,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: GebetaColors.plumGlow),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'WHAT HAPPENS NEXT',
+                              style: GebetaText.body(
+                                size: 9,
+                                weight: FontWeight.w800,
+                                color: GebetaColors.green,
+                                letterSpacing: 1.4,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: List.generate(_nextSteps.length, (i) {
+                                final active = i == 0;
+                                return Expanded(
+                                  child: Column(
+                                    children: [
+                                      Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          color: active ? GebetaColors.green : Colors.transparent,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: active ? GebetaColors.green : GebetaColors.plumGlow,
+                                          ),
+                                        ),
+                                        child: active
+                                            ? const Icon(LucideIcons.check, size: 11, color: GebetaColors.plumDark)
+                                            : null,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        _nextSteps[i],
+                                        textAlign: TextAlign.center,
+                                        style: GebetaText.body(
+                                          size: 9.5,
+                                          weight: active ? FontWeight.w700 : FontWeight.w400,
+                                          color: active ? GebetaColors.ivory : GebetaColors.plumSoft,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ),
+                            const SizedBox(height: 12),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(99),
+                              child: LinearProgressIndicator(
+                                value: 0.14,
+                                minHeight: 5,
+                                backgroundColor: GebetaColors.plumGlow,
+                                color: GebetaColors.green,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Your store will prepare the order. A delivery partner appears only after assignment.',
+                              style: GebetaText.body(size: 12, color: GebetaColors.plumSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => context.push('/orders/${order.id}/live'),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          decoration: BoxDecoration(
+                            color: GebetaColors.green,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Track Live Order',
+                                style: GebetaText.body(
+                                  size: 16,
+                                  weight: FontWeight.w700,
+                                  color: GebetaColors.plumDark,
+                                ),
+                              ),
+                              const SizedBox(width: 9),
+                              const Icon(LucideIcons.arrowRight, size: 18, color: GebetaColors.plumDark),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 14,
+                        children: [
+                          _QuietLink('Back to Home', () => context.go('/')),
+                          _QuietLink('View Order Details', () => context.push('/orders/${order.id}')),
+                          _QuietLink('Order history', () => context.go('/orders')),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value, this.note});
+  final String label;
+  final String value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 112,
+          child: Text(label, style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk)),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value, style: GebetaText.body(size: 13, weight: FontWeight.w700)),
+              if (note != null) ...[
+                const SizedBox(height: 2),
+                Text(note!, style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuietLink extends StatelessWidget {
+  const _QuietLink(this.label, this.onTap);
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      child: Text(
+        label,
+        style: GebetaText.body(
+          size: 13,
+          weight: FontWeight.w700,
+          color: GebetaColors.ivory,
+          decoration: TextDecoration.underline,
+        ),
+      ),
+    );
+  }
+}
