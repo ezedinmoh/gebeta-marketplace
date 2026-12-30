@@ -1,0 +1,166 @@
+/* V7: final cascade for discovery, product navigation and focused checkout. */
+.gebeta-page .market-hero-controls {
+  right: auto;
+  left: 44px;
+}
+.gebeta-page a.market-primary,
+.gebeta-page button.market-primary,
+.gebeta-page a.journey-primary,
+.gebeta-page button.journey-primary {
+  color: var(--gb-ivory);
+}
+.gebeta-page
+  :is(a, button):is(.market-primary, .journey-primary):is(
+    :hover,
+    :focus-visible,
+    :visited,
+    :disabled
+  ) {
+  color: var(--gb-ivory);
+}
+.gebeta-page :is(.market-primary, .journey-primary):disabled {
+  opacity: 1;
+  background: #705575;
+  color: var(--gb-ivory);
+}
+.market-header-no-search .market-header-inner {
+  gap: 18px;
+}
+.market-header-no-search .market-top-links {
+  margin-left: auto;
+}
+.order-placed-v3 .track-order-primary,
+.order-placed-v3 .track-order-primary:is(:hover, :focus-visible, :visited) {
+  color: var(--gb-plum);
+}
+.checkout-payment-v7 {
+  min-width: 0;
+  scroll-margin-top: 100px;
+}
+#checkout-delivery {
+  scroll-margin-top: 100px;
+}
+.checkout-action-v7 {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0;
+  background: var(--checkout-ivory);
+}
+.checkout-action-v7 > .journey-primary {
+  width: 100%;
+  min-height: 56px;
+}
+.checkout-action-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--checkout-purple);
+  font-size: 14px;
+}
+.checkout-page-v3 .journey-field > span {
+  min-width: 0;
+  flex: 1;
+}
+.checkout-page-v3 .journey-field textarea {
+  overflow-y: auto;
+}
+@media (min-width: 900px) {
+  .checkout-payment-v7 {
+    position: sticky;
+    top: 96px;
+  }
+  .checkout-payment-cards {
+    max-height: calc(100dvh - 280px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .checkout-payment-cards > .journey-card:last-child {
+    margin-bottom: 0;
+  }
+  .checkout-summary-v3 {
+    top: 96px;
+  }
+  .checkout-summary-v3 .totals-card {
+    max-height: calc(100dvh - 310px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 899px) {
+  .market-header-no-search .market-header-inner {
+    gap: 8px;
+  }
+  .checkout-page-v3 {
+    padding-bottom: calc(230px + env(safe-area-inset-bottom));
+  }
+  .checkout-action-v7 {
+    position: fixed;
+    z-index: 69;
+    left: 0;
+    right: 0;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    padding: 12px 16px;
+    border-top: 1px solid var(--checkout-line);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 25px rgb(66 16 79 / 9%);
+  }
+  .checkout-action-v7.checkout-field-focused {
+    display: none;
+  }
+  .checkout-action-v7 .payment-swipe-wrap {
+    margin: 0;
+  }
+  .checkout-action-v7 .payment-swipe-wrap > small {
+    margin-top: 6px;
+    font-size: 10px;
+  }
+  .checkout-page-v3 .checkout-summary-v3 {
+    padding-bottom: 0;
+  }
+  .checkout-payment-cards {
+    overflow: visible;
+  }
+}
+@media (max-width: 699px) {
+  .product-page-v3 > .product-market-header {
+    display: none;
+  }
+  .phone-nav-v3 {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .phone-logo-wrap {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+  }
+  .phone-logo-wrap .gebeta-logo-image {
+    width: 40px;
+    height: 40px;
+  }
+  .phone-nav-v3 .phone-bag-v7 {
+    position: relative;
+    width: 44px;
+    height: 44px;
+  }
+  .phone-nav-v3 .phone-bag-v7 > div {
+    display: grid;
+    place-items: center;
+  }
+  .phone-nav-v3 .phone-bag-count {
+    position: absolute;
+    right: -2px;
+    top: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    background: var(--gb-orange);
+    color: var(--gb-plum);
+    font-size: 10px;
+    font-weight: 800;
+  }
+}
+@media (max-width: 600px) {
+}

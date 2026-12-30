@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title"><title id="title">Gebeta app icon</title><rect width="128" height="128" rx="30" fill="#42104F"/><g transform="translate(9 9)"><g stroke-linecap="round" stroke-linejoin="round">
+<path d="M8 52 H29 M4 64 H25 M12 76 H31" fill="none" stroke="#FF8A24" stroke-width="5"/>
+<path d="M740 -30Q604 -30 481.0 18.5Q358 67 263.5 162.0Q169 257 114.5 397.0Q60 537 60 720Q60 959 151.5 1126.5Q243 1294 397.5 1382.0Q552 1470 740 1470Q1018 1470 1177.0 1341.0Q1336 1212 1390 976L1112 936Q1073 1062 984.5 1137.5Q896 1213 758 1214Q621 1216 530.0 1155.0Q439 1094 393.5 982.0Q348 870 348 720Q348 570 393.5 460.0Q439 350 530.0 289.0Q621 228 758 226Q851 224 926.5 258.0Q1002 292 1054.0 365.0Q1106 438 1128 552H900V762H1418Q1420 749 1421.0 716.0Q1422 683 1422 678Q1422 471 1338.0 311.0Q1254 151 1101.0 60.5Q948 -30 740 -30Z" fill="#FF8A24" transform="translate(34.000 94) scale(0.038000 -0.038000)"/>
+<path d="M53 43 C46 43 41 38 42 31 C43 24 48 20 55 21 C57 13 63 9 70 10 C77 10 81 14 82 21 C89 19 96 24 96 31 C96 37 91 42 85 43 L83 49 H55 Z" fill="#FFF9F0" stroke="#FFF9F0" stroke-width="3.6"/>
+<path d="M55 42 H84" fill="none" stroke="#FFF9F0" stroke-width="3.6"/>
+</g></g></svg>

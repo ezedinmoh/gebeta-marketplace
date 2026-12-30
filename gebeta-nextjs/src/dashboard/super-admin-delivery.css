@@ -1,0 +1,198 @@
+/* Scoped Delivery Management styles (Task 3). */
+.gd-sa-ops-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.gd-sa-ops-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-sa-radius-md);
+  background: var(--gd-card);
+  font-size: 12px;
+}
+.gd-sa-ops-pill span {
+  color: var(--gd-muted);
+}
+.gd-sa-ops-pill strong {
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gd-sa-rider-option.is-disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+.gd-sa-dispatch-exceptions {
+  display: grid;
+  gap: 8px;
+}
+.gd-sa-exception-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--gd-sa-warning-border);
+  border-radius: var(--gd-sa-radius-sm);
+  background: var(--gd-tint-orange);
+  color: var(--gd-sa-warning-ink);
+}
+.gd-sa-exception-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.gd-sa-exception-row strong,
+.gd-sa-exception-row small {
+  display: block;
+}
+.gd-sa-exception-row strong {
+  font-size: 12px;
+  color: var(--gd-ink);
+}
+.gd-sa-exception-row small {
+  font-size: 11px;
+  color: var(--gd-muted);
+}
+.gd-sa-dispatch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gd-sa-grid-gap);
+  align-items: start;
+}
+.gd-sa-dispatch-col {
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-sa-radius-lg);
+  background: var(--gd-card);
+  overflow: hidden;
+}
+.gd-sa-dispatch-col > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--gd-line);
+  background: var(--gd-bg);
+}
+.gd-sa-dispatch-col > header h2 {
+  font-size: 14px;
+}
+.gd-sa-dispatch-col > header span {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--gd-tint-plum);
+  color: var(--gd-plum);
+  font-size: 11px;
+  font-weight: 800;
+}
+.gd-sa-dispatch-list {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+.gd-sa-dcard {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-sa-radius-md);
+  background: var(--gd-bg);
+}
+.gd-sa-dcard.is-late {
+  border-color: var(--gd-sa-danger-border);
+  background: var(--gd-tint-red);
+}
+.gd-sa-dcard-head,
+.gd-sa-dcard-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gd-sa-dcard p {
+  font-size: 12px;
+  font-weight: 600;
+}
+.gd-sa-dcard small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gd-muted);
+  font-size: 11px;
+}
+.gd-sa-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.gd-sa-map-controls select {
+  min-height: 38px;
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-sa-radius-sm);
+  padding: 0 10px;
+  background: var(--gd-card);
+  color: var(--gd-ink);
+  font-size: 12px;
+}
+.gd-sa-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(270px, 340px);
+  gap: var(--gd-sa-grid-gap);
+  align-items: start;
+}
+.gd-sa-map-canvas {
+  width: 100%;
+  height: 520px;
+  border: 1px solid var(--gd-line);
+  border-radius: var(--gd-sa-radius-lg);
+  background: var(--gd-tint-plum);
+  overflow: hidden;
+  z-index: 1;
+}
+.gd-sa-legend {
+  display: grid;
+  gap: 10px;
+  font-size: 12px;
+}
+.gd-sa-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.gd-sa-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+@media (max-width: 1199px) {
+  .gd-sa-dispatch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-sa-map-layout {
+    grid-template-columns: 1fr;
+  }
+  .gd-sa-map-canvas {
+    height: 420px;
+  }
+}
+@media (max-width: 679px) {
+  .gd-sa-ops-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-sa-dispatch-grid {
+    grid-template-columns: 1fr;
+  }
+  .gd-sa-map-canvas {
+    height: 360px;
+  }
+  .gd-sa-exception-row {
+    flex-wrap: wrap;
+  }
+}

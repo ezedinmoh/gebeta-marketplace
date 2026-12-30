@@ -1,0 +1,78 @@
+/* Desktop enhancements only: the imported phone layouts remain unchanged. */
+.profile-desktop-nav { display: none; }
+.profile-content { min-width: 0; }
+@media (min-width: 900px) {
+  .profile-page { padding: 32px 40px 70px; }
+  .profile-container, .ot-page .ot-container { width: 100%; max-width: 1440px; }
+  .profile-header { margin-bottom: 32px; }
+  .profile-header h1, .ot-header h1 { font-size: 28px; }
+  .profile-workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .profile-desktop-nav { display: grid; gap: 6px; position: sticky; top: 110px; border: 1px solid var(--gb-line); border-radius: 20px; background: var(--gb-paper); padding: 20px 12px; }
+  .profile-desktop-nav strong { padding: 8px 12px 16px; color: var(--gb-violet); }
+  .profile-desktop-nav a { padding: 13px 12px; border-radius: 12px; font-size: 14px; }
+  .profile-desktop-nav a:hover, .profile-desktop-nav a[data-status="active"] { background: var(--gb-violet-soft); color: var(--gb-violet); }
+  .profile-welcome { min-height: 260px; padding-left: 36px; }
+  .profile-welcome h2 { font-size: 32px; }
+  .profile-mascot { object-fit: contain; height: 250px; }
+  .profile-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .profile-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .profile-actions > a { min-height: 112px; font-size: 14px; }
+  .profile-order-list, .profile-transactions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .profile-order-list .profile-order { margin: 0; }
+  .profile-content:has(> .profile-identity) { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.15fr); gap: 24px; align-items: start; }
+  .profile-content > .profile-identity { grid-row: span 2; border: 1px solid var(--gb-line); border-radius: 20px; background: var(--gb-paper); padding: 16px 16px 24px; }
+  .profile-content > .profile-identity .profile-cover { height: 220px; }
+  .profile-content > .profile-setting-links { margin: 0; gap: 12px; }
+  .profile-content > .profile-logout { margin: 0; }
+  .profile-settings-card { margin-top: 0; padding: 32px; }
+  .profile-settings-card .profile-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .profile-settings-card .profile-form > :is(h2, p, button, .profile-image-preview, .profile-cover-presets, .profile-strength, .profile-check) { grid-column: 1 / -1; }
+  .profile-settings-card .profile-form > label:only-of-type { grid-column: 1 / -1; max-width: 700px; }
+  .profile-settings-card .profile-image-preview > img:first-child { height: 260px; }
+  .profile-settings-card .profile-cover-presets img { height: 130px; }
+  .profile-content:has(> .profile-spent) { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 0 24px; align-items: start; }
+  .profile-content > .profile-spent { grid-column: 1; grid-row: 1 / 4; min-height: 300px; }
+  .profile-content:has(> .profile-spent) > :is(.profile-section-heading, .profile-transactions) { grid-column: 2; }
+  .profile-content:has(> .profile-spent) > .profile-transactions { grid-template-columns: 1fr; }
+  .profile-content:has(> .profile-spent) > .profile-section-title { grid-column: 1 / -1; }
+  .profile-content:has(> .profile-spent) > .profile-setting-links { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-content:has(> .profile-support-intro) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+  .profile-support-intro { grid-column: 1 / -1; text-align: left; }
+  .profile-content:has(> .profile-support-intro) > .profile-card:has(.profile-contact-options) { grid-column: 1; grid-row: 2 / 5; }
+  .profile-content:has(> .profile-support-intro) > .profile-section-title { grid-column: 2; grid-row: 2; margin-top: 15px; }
+  .profile-content:has(> .profile-support-intro) > .profile-card:not(:has(.profile-contact-options)) { grid-column: 2; grid-row: 3; margin-top: 0; }
+  .profile-content:has(> .profile-support-intro) > .ot-outline { grid-column: 2; }
+  .ot-page { padding-right: 40px; padding-left: 40px; }
+  .ot-page .ot-container { margin-top: 12px; }
+  .ot-live { grid-template-columns: minmax(0, 1.35fr) minmax(340px, .85fr); gap: 28px; align-items: start; }
+  .ot-live-visual .ot-scene { height: 300px; margin: 0; }
+  .ot-live-summary { padding-top: 0; }
+  .ot-live-summary .ot-card { padding: 26px; }
+  .tracking-map-v11 { margin-bottom: 0; }
+  .ot-content-order-details { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .85fr); gap: 0 28px; align-items: start; }
+  .ot-content-order-details > .ot-result { grid-column: 1 / -1; padding: 20px 0; }
+  .ot-content-order-details > .ot-order-id { grid-column: 2; grid-row: 2; }
+  .ot-content-order-details > .ot-address { grid-column: 2; grid-row: 3; }
+  .ot-content-order-details > .ot-section-title { grid-column: 1; grid-row: 2; }
+  .ot-content-order-details > .ot-items { grid-column: 1; grid-row: 3 / 7; padding: 28px; }
+  .ot-content-order-details > .ot-payment { grid-column: 2; grid-row: 4; }
+  .ot-content-order-details > .ot-actions { grid-column: 2; grid-row: 5; margin-top: 0; }
+  .ot-content-order-details > .journey-error { grid-column: 1 / -1; }
+  .ot-history { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .ot-track { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-items: start; text-align: left; }
+  .ot-track-art { grid-column: 1; grid-row: 1 / 6; width: min(440px, 95%); margin: 25px auto; }
+  .ot-track > :is(h2, p, form, .ot-track-result, .ot-help) { grid-column: 2; }
+  .ot-track > p { max-width: none; margin: 12px 0 28px; }
+  .ot-track h2 { margin-top: 32px; }
+  .order-placed-content { max-width: 1240px; }
+  .order-placed-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+  .order-id-card { max-width: none; }
+  .order-frosted-card, .order-progress-preview { padding: 28px; }
+  .order-items-summary strong, .order-items-summary > b { font-size: 16px; }
+  .order-frosted-card dt, .order-frosted-card dd, .order-progress-preview p { font-size: 14px; }
+  .order-progress-preview li { font-size: 11px; }
+}
+@media (min-width: 1500px) {
+  .profile-workspace { grid-template-columns: 260px minmax(0, 1fr); gap: 40px; }
+  .profile-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

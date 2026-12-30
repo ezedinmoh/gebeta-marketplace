@@ -1,0 +1,17 @@
+{
+  "name": "Gebeta — Good Food. Closer to You.",
+  "short_name": "Gebeta",
+  "description": "Discover local food and drinks, order in one place, and let Gebeta deliver.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF9F0",
+  "theme_color": "#42104F",
+  "icons": [
+    {
+      "src": "/gebeta-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+
+.product-swipe-track{transform:translate3d(var(--drag-x,0px),0,0) rotate(var(--drag-r,0deg));will-change:auto}
+.phone-v3[data-dragging=true] .product-swipe-track{will-change:transform}
+.product-image-v3{animation:product-image-float 4.5s ease-in-out infinite}
+.family-thumbnails button{position:relative}
+.family-thumb-highlight{position:absolute;inset:-2px;border:2px solid var(--product-accent);border-radius:16px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.product-image-v3{animation:none!important}}
+.ot-timeline button { display: grid; grid-template-columns:22px minmax(0,1fr); gap:16px; width:100%; text-align:left; border:0; background:none; padding:0; cursor:pointer; }
+.ot-timeline li:has(button) { display:block; }
+.ot-timeline button:disabled { cursor:default; }
+.ot-timeline button:focus-visible { outline:2px solid var(--gb-violet); outline-offset:4px; border-radius:4px; }

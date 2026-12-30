@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+coverage/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.env
+.env*.local
+!.env.example
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts
+
+# Local SQLite database
+*.db
+*.db-journal
+# Private receipt uploads (server-side storage adapter)
+private/

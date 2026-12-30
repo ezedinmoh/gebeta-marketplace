@@ -1,0 +1,167 @@
+/* Business Owner — Orders Module (Task 17) */
+.gd-bo-ord-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.gd-bo-ord-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gd-bo-ord-kpi {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-line);
+  display: grid;
+  gap: 3px;
+}
+
+.gd-bo-ord-kpi span {
+  font-size: 0.76rem;
+  color: var(--gd-muted);
+  font-weight: 600;
+}
+
+.gd-bo-ord-kpi strong {
+  font-size: 1.25rem;
+  color: var(--gd-ink);
+}
+
+.gd-bo-ord-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--gd-orange) 12%, var(--gd-card));
+  border: 1px solid color-mix(in srgb, var(--gd-orange) 35%, var(--gd-line));
+  font-size: 0.83rem;
+}
+
+.gd-bo-ord-alert.is-high {
+  background: color-mix(in srgb, var(--gd-red) 10%, var(--gd-card));
+  border-color: color-mix(in srgb, var(--gd-red) 35%, var(--gd-line));
+}
+
+.gd-bo-ord-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-line);
+}
+
+.gd-bo-ord-filters input,
+.gd-bo-ord-filters select {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--gd-line);
+  background: var(--gd-bg);
+  color: var(--gd-ink);
+  font-size: 0.83rem;
+}
+
+.gd-bo-ord-filters input[type="search"] {
+  min-width: 210px;
+  flex: 1;
+}
+
+.gd-bo-ord-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gd-plum) 10%, var(--gd-card));
+  border: 1px solid color-mix(in srgb, var(--gd-plum) 30%, var(--gd-line));
+  font-size: 0.82rem;
+}
+
+.gd-bo-ord-lane-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gd-bo-ord-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gd-line);
+  background: var(--gd-bg);
+  display: grid;
+  gap: 8px;
+}
+
+.gd-bo-ord-card.is-warn {
+  border-color: var(--gd-orange);
+}
+
+.gd-bo-ord-card.is-danger {
+  border-color: var(--gd-red);
+}
+
+.gd-bo-ord-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gd-bo-ord-card-top small {
+  color: var(--gd-muted);
+  display: block;
+  font-size: 0.76rem;
+}
+
+.gd-bo-ord-timeline {
+  display: grid;
+  gap: 8px;
+}
+
+.gd-bo-ord-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--gd-line);
+  font-size: 0.82rem;
+  color: var(--gd-muted);
+}
+
+.gd-bo-ord-step.is-done {
+  color: var(--gd-ink);
+  background: color-mix(in srgb, var(--gd-green) 10%, var(--gd-card));
+  border-color: color-mix(in srgb, var(--gd-green) 35%, var(--gd-line));
+}
+
+.gd-bo-ord-step.is-current {
+  color: var(--gd-ink);
+  font-weight: 700;
+  border-color: var(--gd-plum);
+}
+
+@media (max-width: 960px) {
+  .gd-bo-ord-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gd-bo-ord-lane-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .gd-bo-ord-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

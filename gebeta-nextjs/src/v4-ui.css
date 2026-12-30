@@ -1,0 +1,707 @@
+/* Gebeta v4: production-facing entry, authentication and marketplace refinements. */
+
+/* Entry experience: the canvas always belongs to the whole viewport. */
+.entry-viewport {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  box-shadow: none;
+}
+
+.splash-screen,
+.onboarding-screen {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+/* Authentication: a quiet form surface with a branded editorial panel on wide screens. */
+.auth-page {
+  display: block;
+  min-height: 100dvh;
+  padding: 0;
+  overflow: visible;
+  background: var(--gebeta-warm-ivory);
+}
+
+.auth-visual {
+  display: none;
+}
+
+.auth-decoration {
+  display: none;
+}
+
+.auth-card {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100dvh;
+  flex-direction: column;
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) 24px max(30px, calc(env(safe-area-inset-bottom) + 20px));
+  border: 0;
+  border-radius: 0;
+  background: var(--gebeta-warm-ivory);
+  box-shadow: none;
+}
+
+.auth-topbar {
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+
+.auth-secure-label {
+  color: #756a79;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.auth-brand {
+  margin-bottom: 24px;
+}
+
+.auth-brand .gebeta-brand-lockup {
+  width: 156px;
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+}
+
+.auth-heading h1 {
+  font-size: clamp(29px, 8vw, 36px);
+  letter-spacing: -0.045em;
+}
+
+.auth-subtitle {
+  max-width: 390px;
+  margin-top: 11px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-form {
+  gap: 17px;
+}
+
+.auth-field {
+  gap: 8px;
+}
+
+.auth-field > label,
+.otp-label {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.auth-input-wrap {
+  min-height: 56px;
+  border-color: #e2d8e3;
+  border-radius: 15px;
+  box-shadow: 0 3px 14px rgb(66 16 79 / 3%);
+}
+
+.auth-input-wrap input {
+  height: 53px;
+}
+
+.auth-input-wrap:focus-within {
+  border-color: #6f3b79;
+  box-shadow: 0 0 0 4px rgb(66 16 79 / 8%);
+}
+
+.auth-submit {
+  min-height: 56px;
+  margin-top: 5px;
+  border-radius: 15px;
+  background: var(--gebeta-deep-purple);
+  box-shadow: 0 12px 26px rgb(66 16 79 / 18%);
+}
+
+.auth-switch {
+  margin-top: 22px;
+  font-size: 13px;
+}
+
+.auth-switch a,
+.auth-switch button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.auth-privacy-note,
+.recovery-privacy-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 16px auto 0;
+  color: #857a88;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-privacy-note svg,
+.recovery-privacy-note svg {
+  flex-shrink: 0;
+}
+
+.auth-guest-entry {
+  margin-top: 24px;
+  padding-top: 22px;
+}
+
+.auth-guest-entry > button {
+  min-height: 46px;
+  padding-inline: 24px;
+}
+
+.remember-me {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+}
+
+.remember-me input,
+.terms-field input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gebeta-deep-purple);
+}
+
+.auth-form-meta > a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.otp-slot {
+  height: 54px !important;
+}
+
+.auth-number-pad button {
+  min-height: 48px;
+}
+
+.auth-illustration {
+  width: 184px;
+  height: 138px;
+}
+
+.auth-secondary-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-card {
+  width: min(100%, 620px);
+  min-height: 100dvh;
+  padding-inline: 30px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.success-card h1 {
+  font-size: 38px;
+}
+
+.callback-page {
+  min-height: 100dvh;
+  padding: 40px 24px;
+}
+
+.callback-page h1 {
+  color: var(--gebeta-deep-purple);
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(30px, 8vw, 42px);
+}
+
+.legal-topbar,
+.legal-page article {
+  width: min(100%, 780px);
+}
+
+.legal-topbar {
+  padding-inline: 24px;
+}
+
+.legal-page article {
+  padding: 34px 24px 48px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Shared navigation never changes position or disappears during scrolling. */
+.product-market-header {
+  display: contents;
+}
+
+.market-header,
+.product-market-header .market-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100;
+  transform: none !important;
+}
+
+.market-header {
+  border-bottom-color: #e8ded9;
+  background: rgb(255 249 240 / 96%);
+  box-shadow: 0 4px 20px rgb(66 16 79 / 4%);
+  backdrop-filter: blur(18px);
+}
+
+.journey-page > .journey-brand,
+.order-placed-v3 > header {
+  display: none;
+}
+
+.journey-page {
+  padding-top: 28px;
+  padding-bottom: 108px;
+}
+
+.order-placed-v3 {
+  min-height: calc(100dvh - 78px);
+}
+
+/* Homepage hero: copy, artwork, primary action and controls each have their own space. */
+.market-hero {
+  min-height: 420px;
+}
+
+.welcome-card {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 28px 24px 24px;
+}
+
+.welcome-card h2 {
+  margin: 16px 0 12px;
+}
+
+.welcome-card p {
+  max-width: 190px;
+  line-height: 1.55;
+}
+
+.welcome-card > span:last-of-type {
+  position: static;
+  z-index: 1;
+  margin-top: auto;
+  padding-top: 24px;
+  font-size: 11px;
+}
+
+.welcome-card > svg {
+  right: -18px;
+  bottom: 46px;
+}
+
+.mini-coupon {
+  min-height: 116px;
+}
+
+.deal-channels {
+  gap: 14px;
+  margin: 30px 0;
+}
+
+.deal-channels a {
+  min-height: 82px;
+  align-content: start;
+}
+
+.channel-icon {
+  width: 62px;
+  height: 62px;
+}
+
+.deal-channels strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.coupon-section {
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 20px;
+  overflow: hidden;
+}
+
+.coupon-title {
+  min-width: 0;
+}
+
+.coupon-row {
+  min-width: 0;
+  padding: 5px 2px;
+}
+
+.coupon-ticket {
+  flex-basis: 250px;
+}
+
+/* Checkout and tracking keep the marketplace header and mobile navigation in view. */
+@media (max-width: 600px) {
+  .journey-page {
+    padding-top: 20px;
+    padding-bottom: 112px;
+  }
+
+  .journey-bottom {
+    bottom: 78px;
+  }
+}
+
+@media (max-width: 800px) {
+
+  .hero-side-cards {
+    gap: 12px;
+  }
+
+  .welcome-card {
+    min-height: 180px;
+    padding: 20px;
+  }
+
+  .welcome-card > span:last-of-type {
+    padding-top: 16px;
+  }
+
+  .deal-channels {
+    gap: 20px 8px;
+  }
+
+  .channel-icon {
+    width: 58px;
+    height: 58px;
+  }
+
+  .deal-channels strong {
+    font-size: 10px;
+  }
+
+  .coupon-section {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-secure-label {
+    max-width: 145px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .hero-side-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-card {
+    min-height: 190px;
+    border-radius: 20px;
+  }
+
+  .welcome-card h2 {
+    max-width: 260px;
+    font-size: 25px;
+  }
+
+  .welcome-card p {
+    display: block;
+  }
+
+  .mini-coupon {
+    min-height: 112px;
+    border-radius: 20px;
+  }
+
+  .deal-channels {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 26px 0;
+  }
+
+  .channel-icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  .coupon-title {
+    margin-bottom: 12px;
+  }
+
+  .coupon-ticket {
+    flex-basis: 238px;
+  }
+}
+
+@media (max-width: 359px) {
+  .auth-card {
+    padding-inline: 18px;
+  }
+
+  .auth-secure-label {
+    font-size: 9px;
+  }
+
+  .otp-slot {
+    height: 46px !important;
+    font-size: 19px !important;
+  }
+}
+
+@media (min-width: 900px) {
+  .splash-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 70px 7vw 150px;
+  }
+
+  .splash-brand {
+    z-index: 3;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    margin: 0;
+  }
+
+  .splash-brand .splash-scooter {
+    width: 152px;
+  }
+
+  .splash-wordmark {
+    font-size: clamp(68px, 6vw, 88px);
+  }
+
+  .splash-tagline {
+    font-size: 13px;
+  }
+
+  .splash-food-art {
+    position: relative;
+    z-index: 2;
+    bottom: auto;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    width: min(36vw, 510px);
+  }
+
+  .splash-city {
+    height: 55%;
+    opacity: 0.1;
+  }
+
+  .splash-status {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .onboarding-screen {
+    display: grid;
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1.2fr) minmax(400px, 0.8fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .onboarding-topbar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    padding: 24px 34px;
+  }
+
+  .onboarding-art-area {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 100dvh;
+    padding: 90px 5vw 55px;
+    background:
+      radial-gradient(circle at 78% 20%, rgb(255 138 36 / 12%), transparent 30%),
+      #f7ecdf;
+  }
+
+  .onboarding-art {
+    max-width: 720px;
+    max-height: 68dvh;
+  }
+
+  .onboarding-art-2,
+  .onboarding-art-3 {
+    max-width: 650px;
+  }
+
+  .onboarding-copy-wrap {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 110px clamp(42px, 5vw, 90px) 60px;
+    text-align: left;
+  }
+
+  .onboarding-copy {
+    min-height: 230px;
+  }
+
+  .onboarding-copy h1 {
+    font-size: clamp(42px, 4.2vw, 64px);
+    line-height: 1.08;
+  }
+
+  .onboarding-copy p {
+    max-width: 440px;
+    margin: 24px 0 0;
+    font-size: 16px;
+  }
+
+  .onboarding-progress {
+    justify-content: flex-start;
+    margin: 18px 0 28px;
+  }
+
+  .onboarding-copy-wrap .entry-primary-button {
+    max-width: 440px;
+  }
+
+  .auth-page {
+    display: grid;
+    grid-template-columns: minmax(390px, 1.04fr) minmax(500px, 0.96fr);
+    background: var(--gebeta-warm-ivory);
+  }
+
+  .auth-visual {
+    position: relative;
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    padding: 80px clamp(38px, 4.5vw, 80px) 56px;
+    background:
+      radial-gradient(circle at 15% 80%, rgb(255 138 36 / 24%), transparent 35%),
+      radial-gradient(circle at 90% 10%, rgb(157 97 169 / 35%), transparent 40%),
+      #351040;
+    color: var(--gebeta-warm-ivory);
+  }
+
+  .auth-visual::before {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgb(255 255 255 / 2%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 2%) 1px, transparent 1px);
+    background-size: 42px 42px;
+    content: "";
+    pointer-events: none;
+  }
+
+  .auth-visual-copy {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 530px);
+  }
+
+  .auth-visual-copy .eyebrow {
+    color: #ffc38f;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+
+  .auth-visual-copy h2 {
+    margin: 16px 0;
+    font-family: "Manrope", sans-serif;
+    font-size: clamp(42px, 4.5vw, 68px);
+    letter-spacing: -0.055em;
+    line-height: 1.04;
+  }
+
+  .auth-visual-copy p {
+    max-width: 450px;
+    color: rgb(255 249 240 / 72%);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .auth-visual-art {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 570px);
+    height: auto;
+    margin: 8px auto 0;
+    object-fit: contain;
+    filter: drop-shadow(0 26px 26px rgb(15 2 20 / 22%));
+  }
+
+  .auth-visual-foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    color: rgb(255 249 240 / 72%);
+    font-size: 11px;
+  }
+
+  .auth-card {
+    width: min(100%, 540px);
+    max-width: none;
+  min-height: 100dvh;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 34px 46px;
+    background: var(--gebeta-warm-ivory);
+  }
+
+  .create-account-page .auth-card {
+    padding-block: 26px;
+  }
+
+  .create-account-page .auth-brand {
+    margin-bottom: 15px;
+  }
+
+  .create-account-page .auth-heading {
+    margin-bottom: 20px;
+  }
+
+  .create-account-page .auth-form {
+    gap: 12px;
+  }
+
+  .legal-page {
+    background:
+      radial-gradient(circle at 10% 10%, rgb(255 138 36 / 9%), transparent 25%),
+      var(--gebeta-warm-ivory);
+  }
+}
+
+@media (min-width: 1400px) {
+  .auth-page {
+    grid-template-columns: minmax(600px, 1.12fr) minmax(560px, 0.88fr);
+  }
+
+  .auth-card {
+    padding-inline: 58px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-submit,
+  .auth-input-wrap {
+    transition: none;
+  }
+}

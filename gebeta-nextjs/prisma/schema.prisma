@@ -1,0 +1,431 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+// Phase 1 — Identity, Access, Mobile Tokens, Idempotency & Audit Foundation
+// Designed to stay portable when migrating from SQLite to Neon PostgreSQL.
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  phone        String?   @unique
+  name         String
+  passwordHash String
+  verified     Boolean    @default(false)
+  status       String    @default("active") // active | suspended
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  roles              UserRole[]
+  sessions           Session[]
+  refreshTokens      RefreshToken[]
+  verificationTokens VerificationToken[]
+  deviceTokens       DeviceToken[]
+  auditLogs          AuditLog[]          @relation("AuditActor")
+}
+model Role {
+  id          String     @id @default(cuid())
+  name        String     @unique // customer | seller | delivery | manager | super_admin
+  label       String
+  createdAt   DateTime   @default(now())
+  userRoles   UserRole[]
+}
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@index([roleId])
+}
+model Session {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  clientType String    @default("web") // web | mobile
+  userAgent  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+model RefreshToken {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  deviceInfo   String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  createdAt    DateTime  @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+model VerificationToken {
+  id         String   @id @default(cuid())
+  userId     String
+  purpose    String // EMAIL_VERIFICATION | PASSWORD_RESET | EMAIL_CHANGE
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose])
+}
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  platform  String // android | ios | web
+  token     String   @unique
+  active    Boolean  @default(true)
+  lastSeenAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model IdempotencyKey {
+  id             String   @id @default(cuid())
+  key            String
+  scope          String
+  userId         String?
+  requestHash    String
+  responseStatus Int
+  responseBody   String
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  @@unique([key, scope])
+  @@index([expiresAt])
+}
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  resource   String
+  resourceId String?
+  metadata   String? // JSON string for SQLite portability
+  createdAt  DateTime @default(now())
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([actorId])
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}
+// Phase 2 — Businesses, Categories, Products & Seller Applications
+model Business {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  name            String
+  description     String?
+  ownerId         String?
+  status          String    @default("active") // pending | active | suspended
+  deliveryFee     Int       @default(40)
+  deliveryMinutes Int       @default(25) // vendor prep/delivery ETA snapshot source
+  cover           String? // storefront cover image path
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  products Product[]
+  orders   Order[]
+  @@index([ownerId])
+  @@index([status])
+}
+model Category {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  products  Product[]
+}
+model Product {
+  id            String    @id @default(cuid())
+  businessId    String
+  categoryId    String?
+  name          String
+  description   String?
+  price         Int // charged medium/base price in whole ETB as used in catalog
+  originalPrice Int? // display compare-at price (seller list price snapshot source)
+  image         String? // storefront image path snapshotted onto order items
+  amharicName   String?
+  family        String? // storefront family grouping label
+  sizePrices    String? // JSON {"S":number,"M":number,"L":number} for sized products
+  sold          Int      @default(0)
+  rating        Float?
+  reviewCount   Int      @default(0)
+  stock         Int? // null = stock untracked; otherwise units decremented at checkout
+  available     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  @@index([businessId])
+  @@index([categoryId])
+  @@index([available])
+}
+model SellerApplication {
+  id           String   @id @default(cuid())
+  applicantId  String
+  businessName String
+  description  String?
+  status       String   @default("pending") // pending | approved | rejected
+  reviewedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@index([applicantId])
+  @@index([status])
+}
+// Phase 3 — Parent Checkout, Seller Orders, Multi-Shop Splitting & Status History
+// One Checkout row per customer checkout (customer-facing parent order); N seller Order rows.
+model Checkout {
+  id              String    @id @default(cuid())
+  requestId       String
+  requestHash     String // canonical payload hash; mismatch on retry starts a new attempt
+  parentCode      String    @unique // customer-visible order code (displayed as #GBT<parentCode>)
+  customerId      String
+  customerName    String
+  customerPhone   String
+  address         String
+  zone            String
+  locationLat     Float?
+  locationLng     Float?
+  paymentMethod   String
+  paymentProvider String? // transfer destination id (cbe-birr | telebirr | cbe-mobile | boa)
+  promoCode       String?
+  status          String    @default("placed") // placed | accepted | ready | picked_up | delivered | cancelled
+  paymentStatus   String    @default("PENDING") // PENDING | PENDING_VERIFICATION | PAID | REJECTED | REFUNDED | PARTIALLY_REFUNDED
+  subtotal        Int
+  deliveryFee     Int
+  discount        Int       @default(0) // promotion discount snapshot
+  serviceFee      Int       @default(0) // Gebeta service fee snapshot
+  total           Int
+  rating          Int? // customer rating 1..5 once every seller order is delivered
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  orders  Order[]
+  payment Payment?
+  refunds Refund[]
+  @@unique([requestId, customerId])
+  @@index([customerId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+}
+model Order {
+  id              String   @id @default(cuid())
+  requestId       String
+  customerId      String
+  businessId      String
+  checkoutId      String?
+  status          String   @default("placed") // placed | accepted | ready | picked_up | delivered | cancelled
+  address         String
+  zone            String
+  paymentMethod   String
+  paymentStatus   String   @default("PENDING") // PENDING | PENDING_VERIFICATION | PAID | REJECTED | REFUNDED | PARTIALLY_REFUNDED
+  subtotal        Int
+  deliveryFee     Int
+  discount        Int      @default(0) // seller-order promotion discount snapshot
+  serviceFee      Int      @default(0) // Gebeta service fee snapshot
+  total           Int
+  deliveryMinutes Int      @default(25) // ETA snapshot: vendor minutes + zone minutes
+  cancelReason    String?
+  cancelledBy     String? // customer | seller | manager | super_admin
+  riderId         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  checkout    Checkout?         @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+  business    Business          @relation(fields: [businessId], references: [id])
+  items       OrderItem[]
+  statusEvents OrderStatusEvent[]
+  deliveryAssignment DeliveryAssignment?
+  @@unique([requestId, customerId, businessId])
+  @@index([customerId])
+  @@index([businessId])
+  @@index([checkoutId])
+  @@index([status])
+}
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  productId      String
+  businessId     String // seller snapshot (product ownership at purchase time)
+  name           String
+  image          String? // product image snapshot
+  size           String? // S | M | L for sized products
+  quantity       Int
+  unitPrice      Int // original selling price per unit (size-resolved) at purchase time
+  sellerDiscount Int     @default(0) // seller-funded discount snapshot
+  gebetaDiscount Int     @default(0) // Gebeta promotion discount snapshot (per unit)
+  finalPrice     Int // final customer-paid price per unit after discounts
+  promotionId    String?
+  currency       String  @default("ETB")
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  @@index([orderId])
+  @@index([productId])
+}
+model OrderStatusEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    String
+  actorId   String?
+  note      String?
+  createdAt DateTime @default(now())
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  @@index([orderId])
+}
+// Phase 4 — Centralized Gebeta Payments & Refunds (one Payment per parent Checkout)
+model Payment {
+  id              String    @id @default(cuid())
+  checkoutId      String?   @unique // parent checkout this payment settles (all seller orders)
+  orderId         String // first seller order of the checkout (legacy reference)
+  provider        String // bank_transfer | telebirr | cbe_birr | cash | chapa (recorded only, never integrated)
+  amount          Int
+  status          String    @default("PENDING") // PENDING | PENDING_VERIFICATION | PAID | REJECTED | REFUNDED | PARTIALLY_REFUNDED
+  reference       String?   @unique
+  receiptPath     String?
+  receiptMimeType String?
+  receiptSize     Int?
+  receiptProvider String? // transfer destination id chosen by the customer
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  checkout Checkout? @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+  @@index([orderId])
+  @@index([checkoutId])
+  @@index([status])
+}
+model Refund {
+  id            String   @id @default(cuid())
+  orderId       String
+  checkoutId    String? // parent checkout being refunded
+  paymentId     String?
+  amount        Int
+  reason        String
+  status        String   @default("requested") // requested | approved | rejected | completed
+  processedById String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  checkout Checkout? @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+  @@index([orderId])
+  @@index([checkoutId])
+  @@index([status])
+}
+// Phase 5 — Delivery & Tracking
+model Rider {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  name      String
+  email     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  assignments DeliveryAssignment[]
+}
+model DeliveryAssignment {
+  id         String    @id @default(cuid())
+  orderId    String    @unique
+  riderId    String
+  status     String    @default("assigned") // assigned | picked_up | delivered | cancelled
+  assignedAt DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  rider Rider @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  @@index([riderId])
+  @@index([status])
+}
+model DeliveryLocationPing {
+  id        String   @id @default(cuid())
+  orderId   String
+  riderId   String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+  @@index([orderId, createdAt])
+}
+// Phase 6 — Unified Reviews, Promotions & Gebeta Fee Configuration
+model Review {
+  id         String   @id @default(cuid())
+  authorId   String
+  targetType String // product | business | rider
+  targetId   String
+  rating     Int
+  text       String
+  status     String   @default("pending") // pending | approved | hidden | removed
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([targetType, targetId, status])
+  @@index([authorId])
+}
+model Promotion {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  title         String
+  discountType  String // percent | fixed
+  discountValue Int
+  businessId    String? // null = platform-wide
+  minSubtotal   Int       @default(0)
+  maxUses       Int?
+  active        Boolean   @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  redemptions PromotionRedemption[]
+}
+model PromotionRedemption {
+  id          String   @id @default(cuid())
+  promotionId String
+  userId      String
+  orderId     String?
+  discount    Int
+  createdAt   DateTime @default(now())
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  @@index([promotionId, userId])
+}
+model FeeConfig {
+  id         String   @id @default(cuid())
+  key        String   @unique // "platform" singleton
+  serviceFee Int      @default(0) // Gebeta service fee per seller order (whole ETB)
+  currency   String   @default("ETB")
+  updatedAt DateTime @updatedAt
+}
+// Phase 7 — Support Tickets & Notifications
+model SupportTicket {
+  id         String    @id @default(cuid())
+  customerId String
+  subject    String
+  status     String    @default("open") // open | in_progress | resolved | closed
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  messages SupportMessage[]
+  @@index([customerId])
+  @@index([status])
+}
+model SupportMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  @@index([ticketId])
+}
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String    @default("general")
+  title     String
+  body      String
+  data      String? // validated JSON payload string
+  read      Boolean   @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  @@index([userId, read])
+}

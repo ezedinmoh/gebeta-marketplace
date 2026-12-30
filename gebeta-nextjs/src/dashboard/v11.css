@@ -1,0 +1,294 @@
+/* Staff workspace refinements, intentionally isolated from customer pages. */
+.gd-rail-symbol {
+  display: none;
+}
+.gd-desktop-context {
+  display: grid;
+  gap: 2px;
+  min-width: 105px;
+}
+.gd-desktop-context span {
+  color: var(--gd-muted);
+  font-size: 9px;
+  letter-spacing: 1.4px;
+}
+.gd-desktop-context strong {
+  font-size: 13px;
+}
+.gd-page-heading > div:first-child,
+.gd-row-main > div {
+  min-width: 0;
+}
+.gd-page-heading h1,
+.gd-row-main strong,
+.gd-card-heading h2 {
+  overflow-wrap: anywhere;
+}
+.gd-heading-tools {
+  flex-shrink: 0;
+}
+.gd-search-row > div,
+.gd-search-row input,
+.gd-global-search {
+  min-width: 0;
+}
+.gd-search-row > button {
+  flex-shrink: 0;
+}
+.gd-panel > header {
+  flex-wrap: wrap;
+}
+.gd-person-row small,
+.gd-record-row small,
+.gd-ticket-row small {
+  overflow-wrap: anywhere;
+}
+.gd-card-actions {
+  flex-wrap: wrap;
+}
+.gd-card-heading {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gd-stat,
+.gd-business-card,
+.gd-product-card,
+.gd-more-list > a {
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+@media (hover: hover) {
+  .gd-stat:hover,
+  .gd-business-card:hover,
+  .gd-product-card:hover,
+  .gd-more-list > a:hover {
+    border-color: color-mix(in srgb, var(--gd-plum) 28%, var(--gd-line));
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--gd-plum) 7%, transparent);
+  }
+}
+@media (min-width: 1051px) {
+  .gd-content {
+    padding-top: 32px;
+  }
+  .gd-page-heading h1 {
+    font-size: 30px;
+  }
+  .gd-topbar {
+    gap: 16px;
+  }
+  .gd-global-search {
+    margin-left: auto;
+  }
+  .gd-topbar-actions {
+    margin-left: 0;
+    gap: 3px;
+  }
+}
+@media (min-width: 680px) and (max-width: 1050px) {
+  .gd-sidebar-brand .gebeta-brand-lockup {
+    display: none;
+  }
+  .gd-rail-symbol {
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
+  .gd-desktop-context {
+    display: none;
+  }
+  .gd-page-heading {
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .gd-page-heading h1 {
+    font-size: 27px;
+  }
+  .gd-heading-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 210px;
+  }
+  .gd-chart-grid {
+    grid-template-columns: 1fr;
+  }
+  .gd-chart {
+    height: 250px;
+  }
+  .gd-global-search {
+    max-width: none;
+  }
+}
+@media (max-width: 679px) {
+  /* Tailwind v4 translates independently of transform; reset both for sheets. */
+  .gd-form-dialog {
+    translate: none !important;
+    inset: auto 0 0 !important;
+    max-height: 90dvh;
+  }
+  .gd-form-dialog input,
+  .gd-form-dialog select,
+  .gd-form-dialog textarea {
+    font-size: 16px;
+  }
+  .gd-desktop-context {
+    display: none;
+  }
+  .gd-app {
+    font-size: 14px;
+  }
+  .gd-topbar {
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--gd-plum) 4%, transparent);
+  }
+  .gd-page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .gd-heading-tools {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .gd-page-heading > .gd-demo {
+    justify-self: start;
+  }
+  .gd-page-heading h1 {
+    font-size: 26px;
+  }
+  .gd-page-heading p {
+    font-size: 13px;
+  }
+  .gd-content {
+    padding-bottom: 28px;
+  }
+  .gd-welcome {
+    border-radius: 20px;
+    min-height: 178px;
+  }
+  .gd-welcome h2 {
+    font-size: 24px;
+    max-width: 245px;
+  }
+  .gd-welcome-art {
+    flex-shrink: 0;
+    width: 42px;
+    margin-left: -26px;
+    opacity: 0.65;
+  }
+  .gd-welcome-art > svg {
+    width: 52px;
+  }
+  .gd-banner-pill {
+    flex-wrap: wrap;
+  }
+  .gd-stat > strong {
+    font-size: clamp(21px, 6vw, 26px);
+    overflow-wrap: anywhere;
+  }
+  .gd-stat small {
+    font-size: 11px;
+  }
+  .gd-legend {
+    font-size: 12px;
+    gap: 12px;
+  }
+  .gd-search-row {
+    gap: 8px;
+  }
+  .gd-search-row > div {
+    padding: 0 12px;
+  }
+  .gd-search-row input,
+  .gd-form input,
+  .gd-form select,
+  .gd-form textarea,
+  .gd-inline-form input,
+  .gd-zone-row input {
+    font-size: 16px;
+  }
+  .gd-panel {
+    border-radius: 18px;
+  }
+  .gd-panel > header {
+    gap: 10px;
+  }
+  .gd-row-main small {
+    overflow-wrap: anywhere;
+  }
+  .gd-order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main badge" "shop price";
+    gap: 8px 10px;
+  }
+  .gd-order-row .gd-row-main {
+    grid-area: main;
+  }
+  .gd-order-row .gd-shop-cell {
+    grid-area: shop;
+    margin: 0 0 0 57px;
+  }
+  .gd-order-row .gd-price {
+    grid-area: price;
+    margin: 0;
+    text-align: right;
+  }
+  .gd-order-row > .gd-badge {
+    grid-area: badge;
+    max-width: 108px;
+    text-align: center;
+    white-space: normal;
+    align-self: start;
+  }
+  .gd-order-row > svg:last-child {
+    display: none;
+  }
+  .gd-person-row {
+    align-items: flex-start;
+  }
+  .gd-person-row > a {
+    min-width: 100%;
+  }
+  .gd-person-row > .gd-avatar {
+    flex-shrink: 0;
+  }
+  .gd-ticket-row {
+    flex-wrap: wrap;
+  }
+  .gd-ticket-row > div {
+    min-width: calc(100% - 48px);
+  }
+  .gd-record-row > div,
+  .gd-record-row > a {
+    min-width: calc(50% - 10px);
+  }
+  .gd-inline-form {
+    grid-template-columns: 1fr;
+  }
+  .gd-zone-row label {
+    width: 100%;
+  }
+  .gd-bottom-nav {
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -4px 24px color-mix(in srgb, var(--gd-plum) 7%, transparent);
+  }
+  .gd-bottom-nav a {
+    flex: 1;
+    min-width: 0;
+    border-radius: 12px;
+  }
+  .gd-bottom-nav a.active {
+    background: var(--gd-tint-orange);
+    color: var(--gd-plum);
+  }
+  .gd-bottom-nav a.active:before {
+    display: none;
+  }
+  .gd-disclosure {
+    padding: 0 16px calc(100px + env(safe-area-inset-bottom));
+  }
+  .gd-sticky-actions {
+    flex-wrap: wrap;
+  }
+}

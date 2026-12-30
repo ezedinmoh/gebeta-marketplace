@@ -1,0 +1,408 @@
+/* V8: consistent motion, a calmer homepage and a seamless product carousel. */
+
+/* ---------- Logo: scroll-driven ride (variables are written by gebeta-logo.tsx) ---------- */
+.logo-scroll-driven .gebeta-logo-image,
+.logo-scroll-driven .logo-rider,
+.logo-scroll-driven .logo-hat,
+.logo-scroll-driven .logo-speed,
+.logo-scroll-driven .logo-road {
+  animation: none !important;
+}
+.logo-scroll-driven .logo-rider {
+  transform: translate(var(--ride-shift, 0px), var(--ride-bob, 0px)) rotate(var(--ride-lean, 0deg));
+}
+.logo-scroll-driven .logo-hat {
+  transform: rotate(var(--ride-hat, 0deg));
+}
+.logo-scroll-driven .logo-speed {
+  opacity: calc(0.28 + var(--ride-streak, 0) * 0.72);
+  transform: translateX(calc(var(--ride-streak, 0) * -8px));
+}
+
+/* ---------- Header: lifted state, reading progress and the Menu button ---------- */
+.market-header {
+  transition: box-shadow 0.3s ease;
+}
+.market-header.is-scrolled {
+  box-shadow: 0 8px 28px rgb(66 16 79 / 0.07);
+}
+.header-scroll-progress {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gb-violet), var(--gb-orange));
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.product-market-header .header-scroll-progress {
+  display: none;
+}
+.market-header .menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--gb-plum);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.2s ease;
+}
+.menu-trigger-label {
+  display: none;
+}
+@media (min-width: 768px) {
+  .market-header .market-header-inner .menu-trigger {
+    width: auto;
+    padding: 0 15px 0 13px;
+  }
+  .menu-trigger-label {
+    display: inline;
+  }
+}
+.tray-menu-icon {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 16px;
+}
+.tray-menu-icon i {
+  position: absolute;
+  left: 0;
+  height: 2.4px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s ease;
+}
+.tray-menu-icon i:nth-child(1) {
+  top: 0;
+  width: 100%;
+}
+.tray-menu-icon i:nth-child(2) {
+  top: 6.8px;
+  width: 52%;
+}
+.tray-menu-icon i:nth-child(3) {
+  top: 13.6px;
+  width: 78%;
+}
+.tray-menu-icon b {
+  position: absolute;
+  top: 4.9px;
+  right: 1px;
+  width: 6.2px;
+  height: 6.2px;
+  border-radius: 50%;
+  background: var(--gb-orange);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tray-menu-icon.is-open i:nth-child(1) {
+  transform: translateY(6.8px) rotate(45deg);
+}
+.tray-menu-icon.is-open i:nth-child(2) {
+  opacity: 0;
+}
+.tray-menu-icon.is-open i:nth-child(3) {
+  width: 100%;
+  transform: translateY(-6.8px) rotate(-45deg);
+}
+.tray-menu-icon.is-open b {
+  transform: scale(0);
+}
+@media (hover: hover) {
+  .market-header .menu-trigger:hover {
+    border-color: var(--gb-violet);
+    background: var(--gb-violet-soft);
+  }
+  .menu-trigger:hover .tray-menu-icon:not(.is-open) i:nth-child(2) {
+    width: 100%;
+  }
+  .menu-trigger:hover .tray-menu-icon:not(.is-open) i:nth-child(3) {
+    width: 52%;
+  }
+  .menu-trigger:hover .tray-menu-icon:not(.is-open) b {
+    transform: translate(-1px, 6.8px);
+  }
+}
+
+/* ---------- Scroll reveal: one-time, transform + opacity only ---------- */
+.gebeta-page .reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+.gebeta-page .reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--reveal-i, 0) * 60ms);
+}
+@keyframes hero-illustration-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(0.6deg);
+  }
+}
+
+/* ---------- Product cards ---------- */
+.gebeta-page .market-product-card,
+.gebeta-page .flash-card.is-clickable {
+  cursor: pointer;
+}
+/* A legacy `.compact` rule gave these cards a fixed height, which cut off their details. */
+.gebeta-page .market-product-card.compact {
+  height: auto;
+}
+.gebeta-page :is(.more-feed, .market-product-grid) > .market-product-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gebeta-page .market-product-card .product-actions {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 7px;
+}
+.gebeta-page .quick-add,
+.gebeta-page .order-link {
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.gebeta-page .order-link {
+  border: 1px solid var(--gb-line);
+}
+.gebeta-page .order-link svg {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gebeta-page :is(.quick-add, .order-link, .market-primary, .more-menu-link):active {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .gebeta-page .order-link:hover {
+    border-color: var(--gb-violet);
+    background: var(--gb-violet-soft);
+  }
+  .gebeta-page .order-link:hover svg,
+  .gebeta-page .more-menu-link:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+/* ---------- More to love: a steady grid, not a reflowing feed ---------- */
+.gebeta-page .more-feed {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  columns: auto;
+}
+.gebeta-page .more-feed > .market-product-card {
+  width: auto;
+  margin: 0;
+}
+.gebeta-page .more-feed .product-name {
+  display: -webkit-box;
+  min-height: 2.5em;
+  overflow: hidden;
+  line-height: 1.25;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.gebeta-page .more-feed .amharic-name,
+.gebeta-page .more-feed .product-store {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gebeta-page .more-feed .product-store {
+  font-size: 10px;
+}
+.gebeta-page .more-feed .product-store svg {
+  flex: 0 0 auto;
+}
+.gebeta-page .more-feed .product-meta {
+  font-size: 10px;
+}
+.gebeta-page .more-feed .market-price {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.gebeta-page .more-feed .sold-line {
+  min-height: 0;
+  font-size: 9px;
+}
+.gebeta-page .more-menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--gb-line);
+  border-radius: 12px;
+  background: var(--gb-paper);
+  color: var(--gb-violet);
+  font-size: 12px;
+  font-weight: 800;
+  transition:
+    transform 0.18s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.gebeta-page .more-menu-link svg {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .gebeta-page .more-menu-link:hover {
+    border-color: var(--gb-violet);
+    background: var(--gb-violet-soft);
+  }
+}
+@media (max-width: 767px) {
+  .gebeta-page .more-feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  /* Six picks on phones, eight from tablets up. */
+  .gebeta-page .more-feed > .market-product-card:nth-child(n + 7) {
+    display: none;
+  }
+  .gebeta-page .more-feed .market-product-copy {
+    padding: 11px 10px 10px;
+  }
+  .gebeta-page .more-feed .product-name {
+    font-size: 13px;
+  }
+  .gebeta-page .more-feed .product-meta {
+    gap: 4px 8px;
+    margin: 8px 0;
+  }
+  .gebeta-page .more-feed .market-price strong {
+    font-size: 18px;
+  }
+  .gebeta-page .more-feed .product-actions {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .gebeta-page .more-feed :is(.quick-add, .order-link) {
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+
+/* ---------- Cursor light and tilt (mouse only; variables from use-pointer-glow.ts) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .gebeta-page :is(.market-product-card, .flash-card, .featured-store, .bundle-card) {
+    position: relative;
+  }
+  .gebeta-page :is(.market-product-card, .flash-card, .featured-store, .bundle-card)::after {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      260px circle at var(--glow-x, 50%) var(--glow-y, 50%),
+      color-mix(in oklab, var(--gb-orange) 16%, transparent),
+      transparent 70%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+  }
+  .gebeta-page
+    :is(.market-product-card, .flash-card, .featured-store, .bundle-card).is-pointer-lit::after {
+    opacity: 1;
+  }
+  .gebeta-page
+    :is(.market-product-card, .flash-card, .featured-store, .bundle-card).is-pointer-lit:not(
+      .reveal
+    ) {
+    transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+      translate3d(0, -4px, 0);
+    transition:
+      transform 0.2s ease-out,
+      box-shadow 0.25s ease;
+  }
+}
+
+/* ---------- Product page: both products share the stage during a change ---------- */
+@property --product-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff9f0;
+}
+@property --product-tint-end {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fff9f0;
+}
+@property --product-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #42104f;
+}
+.product-page-v3 {
+  transition:
+    --product-tint 0.5s ease,
+    --product-tint-end 0.5s ease,
+    --product-accent 0.5s ease;
+}
+.product-swipe-track {
+  display: grid;
+  transform: translate3d(var(--drag-x, 0px), 0, 0);
+}
+.product-swipe-track > .product-art-v3 {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.product-visual-v3 {
+  cursor: grab;
+  user-select: none;
+}
+.phone-v3[data-dragging="true"] .product-visual-v3 {
+  cursor: grabbing;
+}
+
+/* ---------- Rendering cost ---------- */
+.market-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 460px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gebeta-page .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .header-scroll-progress {
+    display: none;
+  }
+  .product-page-v3 {
+    transition: none;
+  }
+}

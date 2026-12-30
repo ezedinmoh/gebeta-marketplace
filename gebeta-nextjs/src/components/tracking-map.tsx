@@ -1,0 +1,24 @@
+import { useEffect, useRef, useState } from 'react';
+import { useReducedMotion, motion } from 'framer-motion';
+import { Bike, Home, Store } from 'lucide-react';
+import { minutesRemaining, trackingStage, tripProgress } from '@/lib/order-status';
+import type { Order } from '@/services/types';
+const route='M 48 174 C 90 174 85 80 150 90 S 224 175 260 115 S 305 54 328 54';
+export function TrackingMap({order}:{order:Pick<Order,'status'|'rider_id'|'delivery_minutes'|'status_times'>}){
+ const reduced=useReducedMotion();const svg=useRef<SVGSVGElement>(null);const path=useRef<SVGPathElement>(null);
+ const [now,setNow]=useState(0);const [point,setPoint]=useState({x:48,y:174});const [progress,setProgress]=useState(0);
+ const pointers=useRef(new Map<number,{x:number;y:number}>());
+ const [view,setView]=useState({x:0,y:0,scale:1});const stage=trackingStage(order);
+ useEffect(()=>{let frame=0;let last=0;const tick=(time:number)=>{if(!document.hidden&&time-last>=100){setNow(Date.now());last=time;}frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[]);
+ useEffect(()=>{const amount=stage===4?1:stage===3?(reduced?.12:tripProgress(order,now)):stage===2?.04:0;setProgress(amount);const line=path.current;if(line){const p=line.getPointAtLength(line.getTotalLength()*amount);setPoint({x:p.x,y:p.y});}},[now,stage,order,reduced]);
+ useEffect(()=>{const element=svg.current;if(!element)return;const wheel=(event:WheelEvent)=>{event.preventDefault();const rect=element.getBoundingClientRect();const x=(event.clientX-rect.left)*360/rect.width,y=(event.clientY-rect.top)*220/rect.height;const dy=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?100:1);setView(old=>{const scale=Math.max(1,Math.min(3,old.scale*Math.exp(-dy*.0015)));const k=scale/old.scale;return{x:x-(x-old.x)*k,y:y-(y-old.y)*k,scale};});};element.addEventListener('wheel',wheel,{passive:false});return()=>element.removeEventListener('wheel',wheel);},[]);
+ function pointerMove(event:React.PointerEvent<SVGSVGElement>){const prior=pointers.current.get(event.pointerId);if(!prior)return;const points=[...pointers.current.values()];const oldDistance=points.length===2?Math.hypot(points[0]!.x-points[1]!.x,points[0]!.y-points[1]!.y):0;pointers.current.set(event.pointerId,{x:event.clientX,y:event.clientY});const next=[...pointers.current.values()];const rect=event.currentTarget.getBoundingClientRect();if(next.length===2&&oldDistance>0){const distance=Math.hypot(next[0]!.x-next[1]!.x,next[0]!.y-next[1]!.y);const x=((next[0]!.x+next[1]!.x)/2-rect.left)*360/rect.width,y=((next[0]!.y+next[1]!.y)/2-rect.top)*220/rect.height;setView(old=>{const scale=Math.max(1,Math.min(3,old.scale*distance/oldDistance));const k=scale/old.scale;return{x:x-(x-old.x)*k,y:y-(y-old.y)*k,scale};});}else setView(old=>({...old,x:old.x+(event.clientX-prior.x)*360/rect.width,y:old.y+(event.clientY-prior.y)*220/rect.height}));}
+ return <section className="tracking-map-v11" aria-label="Animated delivery route"><svg ref={svg} onPointerDown={event=>{pointers.current.set(event.pointerId,{x:event.clientX,y:event.clientY});event.currentTarget.setPointerCapture(event.pointerId);}} onPointerMove={pointerMove} onPointerUp={event=>pointers.current.delete(event.pointerId)} onPointerCancel={event=>pointers.current.delete(event.pointerId)} viewBox="0 0 360 220" role="img" aria-label="Store to doorstep delivery route"><g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+ <rect width="360" height="220" rx="16" fill="#f5efdf"/>{[0,1,2,3,4,5].map(i=><g key={i}><rect x={12+i%3*118} y={12+Math.floor(i/3)*110} width="80" height="66" rx="9" fill={i===3?'#d9e6bd':'#e8e0cf'}/></g>)}
+ <path ref={path} d={route} pathLength="1" fill="none" stroke="#c5b3ca" strokeWidth="5" strokeDasharray=".02 .025" className="tracking-dashes"/>
+ <path d={route} pathLength="1" fill="none" stroke="var(--gb-violet)" strokeWidth="5" strokeDasharray={`${progress} 1`} className="tracking-filled"/>
+ <g transform="translate(48 174)"><circle className="tracking-pin-pulse" r="20" fill="#7d2591"/><Store x="-11" y="-11" width="22" height="22" color="white"/></g>
+ <g transform="translate(328 54)"><circle className="tracking-pin-pulse" r="20" fill="#ff8a24"/><Home x="-11" y="-11" width="22" height="22" color="white"/></g>
+ <motion.g initial={false} data-testid="tracking-rider" data-progress={progress.toFixed(3)} animate={{x:point.x,y:point.y}} transition={{duration:reduced?0:.6,ease:'linear'}}><circle r="18" fill="white" stroke="#7d2591" strokeWidth="2"/><Bike x="-12" y="-12" width="24" height="24" color="#7d2591"/></motion.g>
+ </g></svg><div><span role="status">{stage===3?`About ${minutesRemaining(order,now)} min · ${(3*(1-progress)).toFixed(1)} km left`:stage===4?'At your door':stage===2?'Partner ready to leave':'Waiting at the store'}</span><button type="button" onClick={()=>setView({x:0,y:0,scale:1})}>Reset map</button></div></section>;
+}

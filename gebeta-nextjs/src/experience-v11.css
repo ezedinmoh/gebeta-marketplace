@@ -1,0 +1,68 @@
+/* V11 is the only owner of the homepage banner and shared bottom navigation. */
+.market-hero{position:relative;height:420px;min-height:420px;overflow:hidden;border-radius:24px;background:var(--gb-spris);isolation:isolate;touch-action:pan-y}
+.market-hero-slide{position:absolute;inset:0;height:100%}
+.hero-art-layer{pointer-events:none;will-change:opacity;background:var(--hero-tone)}
+.hero-art-layer.tone-peach{--hero-tone:var(--gb-spris)}
+.hero-art-layer.tone-mint{--hero-tone:var(--gb-green-soft)}
+.hero-art-layer.tone-lavender{--hero-tone:var(--gb-violet-soft)}
+.market-hero-illustration{position:absolute;inset:22px 2% 22px 49%}
+.market-hero-photo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;mix-blend-mode:multiply;animation:hero-illustration-float 4.5s ease-in-out infinite}
+.hero-art-layer::after{content:none}
+.hero-copy-layer{z-index:3;pointer-events:none}
+.market-hero-copy{position:absolute;inset:0;width:53%;max-width:570px;padding:44px 0 90px 40px;pointer-events:none}
+.market-hero-copy .market-primary{pointer-events:auto}
+.hero-market-label{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--gb-line);border-radius:30px;background:color-mix(in oklab,var(--gb-paper) 65%,transparent);color:var(--gb-violet);font-size:9px;font-weight:800;letter-spacing:.1em}
+.market-hero h1{margin:17px 0 13px;font-size:clamp(35px,3.4vw,53px);line-height:1.02;letter-spacing:-.06em;min-height:2.04em}
+.market-hero h1 em{font-family:Manrope,sans-serif;font-style:normal;font-weight:700;color:var(--gb-violet)}
+.market-hero-copy>p{max-width:420px;margin:0 0 22px;color:var(--gb-muted);font-size:13px;line-height:1.55;min-height:3.1em}
+.gebeta-page .market-hero-controls{position:absolute;z-index:5;left:40px;bottom:22px;display:flex;align-items:center;gap:9px}
+.market-hero-controls>button{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--gb-line);border-radius:50%;background:var(--gb-paper);color:var(--gb-plum)}
+.market-hero-controls>div{display:flex;gap:6px}.market-hero-controls>div button{width:8px;height:8px;border-radius:10px;background:color-mix(in oklab,var(--gb-plum) 25%,transparent)}
+.market-hero-controls>div button.active{width:22px;background:var(--gb-violet)}
+.mobile-market-nav{display:none}
+@media(max-width:800px){
+/* Hero: left half = copy top-down, right half = illustration, controls bar pinned to bottom. */
+.market-hero{height:340px;min-height:340px;border-radius:20px}
+/* Copy fills the left half top-to-bottom: label → heading → desc → button in natural order. */
+.market-hero-copy{width:50%;max-width:none;padding:20px 8px 72px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;position:absolute;top:0;left:0;bottom:0;right:50%}
+/* Illustration fills the full right half. */
+.market-hero-illustration{inset:0 0 0 50%;height:100%}
+.market-hero h1{font-size:22px;max-width:none;min-height:unset;margin:8px 0 6px;line-height:1.08;letter-spacing:-.04em}
+.market-hero-copy>p{max-width:none;font-size:10px;line-height:1.5;min-height:unset;margin-bottom:10px}
+.hero-market-label{font-size:7px}
+/* Button below description — compact so it doesn't wrap inside the 50% column. */
+.market-hero-copy .market-primary{font-size:10px;min-height:34px;padding:0 10px;gap:5px;pointer-events:auto;position:relative;z-index:4;white-space:nowrap}
+/* Controls pinned to bottom — 72px copy padding minus 20px bottom = ~38px clear gap above. */
+.market-hero-controls{left:20px;bottom:20px}
+.mobile-market-nav{position:fixed;z-index:70;left:10px;right:10px;bottom:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));border:1px solid color-mix(in oklab,var(--gb-paper) 18%,transparent);border-radius:19px;background:var(--gb-violet);box-shadow:0 8px 28px color-mix(in oklab,var(--gb-violet) 25%,transparent)}
+.mobile-market-nav a{display:grid;justify-items:center;gap:4px;min-width:0;padding:2px 0;color:var(--gb-ivory);opacity:.8}.mobile-market-nav a.active{color:var(--gb-orange);opacity:1}.mobile-market-nav a>span{position:relative;display:grid;place-items:center;width:38px;height:28px}.mobile-market-nav a.active>span{background:color-mix(in oklab,var(--gb-orange) 16%,transparent);border-radius:12px}.mobile-market-nav small{font-size:11px;white-space:nowrap}.mobile-market-nav i{position:absolute;right:0;top:-5px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:10px;background:var(--gb-orange);color:var(--gb-paper);font-size:9px;font-style:normal;font-weight:800}.app-shell{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){.market-hero h1{font-size:19px;max-width:none}}
+.profile-contact-options{display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}.profile-welcome h2{overflow-wrap:anywhere}.profile-order>div,.profile-transactions>a>div{min-width:0}
+.tracking-map-v11{margin:18px 0;border:1px solid var(--gb-line);border-radius:18px;overflow:hidden;background:var(--gb-paper)}.tracking-map-v11 svg{display:block;width:100%;height:auto;aspect-ratio:360/220}.tracking-map-v11>div{display:flex;justify-content:space-between;align-items:center;padding:12px;font-size:12px;gap:8px}.tracking-map-v11 button{font-size:11px;padding:6px;color:var(--gb-violet)}.tracking-filled{transition:stroke-dasharray .6s linear}.tracking-progress-v11{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:20px 0}.tracking-progress-v11 button{height:30px;border-radius:16px;background:var(--gb-line);color:var(--gb-muted);font-size:11px}.tracking-progress-v11 button.is-complete{background:var(--gb-violet);color:white}.tracking-progress-v11 button:focus-visible{outline:3px solid var(--gb-orange);outline-offset:3px}
+.tracking-map-v11 svg{touch-action:none;cursor:grab}.tracking-dashes{animation:tracking-dash-flow 8s linear infinite}.tracking-pin-pulse{animation:tracking-pin-glow 2s ease-in-out infinite}@keyframes tracking-dash-flow{to{stroke-dashoffset:-.45}}@keyframes tracking-pin-glow{50%{opacity:.65}}@media(prefers-reduced-motion:reduce){.tracking-dashes,.tracking-pin-pulse{animation:none}.tracking-filled{transition:none}}
+
+/* Keep the whole illustration visible, including its floating travel. */
+.ot-scene img{max-width:90%;height:calc(100% - 30px);object-fit:contain;bottom:16px}
+.ot-live-visual,.ot-live-summary{min-width:0}
+.market-hero.is-paused .market-hero-photo{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.market-hero-photo{animation:none}}
+
+/* ── Product detail: info sheet matches carousel tint on mobile ─────────────── */
+@media(max-width:699px){
+  .phone-info-sheet{
+    background:linear-gradient(175deg,var(--product-tint),var(--product-tint-end));
+    border-color:color-mix(in srgb,var(--product-tint-end) 60%,transparent);
+    color:var(--product-ink);
+    transition:background .45s ease,border-color .45s ease;
+  }
+  .phone-product-heading h1,
+  .phone-product-heading>strong{color:var(--product-ink)}
+  .phone-product-heading p{color:var(--product-ink);opacity:.85}
+  .phone-product-heading p span{color:var(--product-ink);opacity:.6}
+  .quantity-row-v3 strong,.quantity-row-v3 small{color:var(--product-ink)}
+  .quantity-row-v3 small{opacity:.65}
+  .quantity-v3{border-color:color-mix(in srgb,var(--product-ink) 25%,transparent)}
+  .quantity-v3 button{background:color-mix(in srgb,var(--product-ink) 12%,transparent);color:var(--product-ink)}
+  .quantity-v3 strong{color:var(--product-ink)}
+}

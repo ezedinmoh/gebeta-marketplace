@@ -1,0 +1,355 @@
+/* Business Owner — Business & Branch Management (Task 16) */
+.gd-bb-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.gd-bb-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.gd-bb-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gd-bb-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid var(--gd-line);
+  flex-shrink: 0;
+}
+
+.gd-bb-header h1 {
+  margin: 2px 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  letter-spacing: -0.02em;
+  color: var(--gd-ink);
+}
+
+.gd-bb-header p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--gd-muted);
+}
+
+.gd-bb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gd-bb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-line);
+}
+
+.gd-bb-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--gd-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.gd-bb-tabs button:hover {
+  color: var(--gd-ink);
+}
+
+.gd-bb-tabs button[aria-selected="true"] {
+  background: var(--gd-plum);
+  color: #fff;
+}
+
+.gd-bb-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gd-bb-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gd-bb-stat {
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-line);
+  display: grid;
+  gap: 4px;
+}
+
+.gd-bb-stat span {
+  font-size: 0.76rem;
+  color: var(--gd-muted);
+  font-weight: 600;
+}
+
+.gd-bb-stat strong {
+  font-size: 1.2rem;
+  color: var(--gd-ink);
+}
+
+.gd-bb-meta-list {
+  display: grid;
+  gap: 10px;
+}
+
+.gd-bb-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--gd-line);
+  font-size: 0.86rem;
+}
+
+.gd-bb-meta-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.gd-bb-meta-row span {
+  color: var(--gd-muted);
+}
+
+.gd-bb-meta-row strong {
+  color: var(--gd-ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.gd-bb-form {
+  display: grid;
+  gap: 12px;
+}
+
+.gd-bb-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gd-bb-field {
+  display: grid;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gd-muted);
+}
+
+.gd-bb-field input,
+.gd-bb-field select,
+.gd-bb-field textarea {
+  min-height: 38px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--gd-line);
+  background: var(--gd-bg);
+  color: var(--gd-ink);
+  font-size: 0.86rem;
+  font-family: inherit;
+}
+
+.gd-bb-field textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.gd-bb-branch-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gd-bb-branch-card {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--gd-line);
+  background: var(--gd-card);
+  display: grid;
+  gap: 10px;
+}
+
+.gd-bb-branch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.gd-bb-branch-top h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--gd-ink);
+}
+
+.gd-bb-branch-top small {
+  color: var(--gd-muted);
+  font-size: 0.78rem;
+}
+
+.gd-bb-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gd-bb-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gd-bb-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--gd-muted);
+  line-height: 1.45;
+}
+
+.gd-bb-reject {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--gd-red) 12%, transparent);
+  color: var(--gd-red);
+  font-size: 0.8rem;
+}
+
+.gd-bb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 10, 20, 0.48);
+  display: flex;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.gd-bb-drawer {
+  width: min(720px, 100%);
+  height: 100%;
+  background: var(--gd-card);
+  border-left: 1px solid var(--gd-line);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gd-bb-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--gd-line);
+}
+
+.gd-bb-drawer-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.gd-bb-drawer-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+}
+
+.gd-bb-dialog {
+  margin: auto;
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  border-radius: 16px;
+  background: var(--gd-card);
+  border: 1px solid var(--gd-line);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.gd-bb-table-wrap {
+  overflow-x: auto;
+}
+
+.gd-bb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+.gd-bb-table th,
+.gd-bb-table td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--gd-line);
+  white-space: nowrap;
+}
+
+.gd-bb-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--gd-muted);
+}
+
+.gd-bb-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.gd-bb-pin-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--gd-line);
+  background: var(--gd-bg);
+  display: grid;
+  gap: 5px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 960px) {
+  .gd-bb-grid-2,
+  .gd-bb-branch-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gd-bb-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gd-bb-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gd-bb-tabs button {
+    transition: none;
+  }
+}
