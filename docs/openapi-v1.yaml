@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Gebeta Marketplace API
-  version: 1.0.0
+  version: 1.1.0
   description: Shared backend API for the Gebeta Next.js website and Flutter customer mobile app.
 servers:
   - url: http://localhost:3000/api/v1
@@ -68,6 +68,16 @@ paths:
     get:
       summary: List active businesses/vendors
       responses: { "200": { description: Vendor list } }
+  /vendors/{id}:
+    patch:
+      summary: Update business profile/delivery fee (owning seller or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Business updated } }
+  /vendors/apply:
+    post:
+      summary: Submit a seller application
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "201": { description: Application submitted } }
   /products:
     get:
       summary: List available products (filter by businessId/categoryId)
@@ -77,20 +87,149 @@ paths:
       summary: Create product (owning seller or super_admin)
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
       responses: { "201": { description: Product created } }
+  /products/{id}:
+    patch:
+      summary: Update product details/price/stock/availability (owning seller or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Product updated } }
+    delete:
+      summary: Delete product (owning seller or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Product deleted } }
+  /checkout/quote:
+    post:
+      summary: Server-priced quote (seller subtotals, zone delivery fees, ETA, promotion preview)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Quote with per-seller groups and totals } }
   /orders:
     get:
-      summary: List current customer orders
+      summary: List current customer parent checkouts with seller orders and payment
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "200": { description: Order list } }
+      responses: { "200": { description: Checkout list } }
     post:
-      summary: Place orders (multi-shop split, server totals, Idempotency-Key)
+      summary: Place a parent checkout with N seller orders, snapshots, payment record and inventory decrement (Idempotency-Key honoured)
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "201": { description: Orders created } }
+      responses: { "201": { description: Parent checkout with seller orders and payment } }
+  /orders/{id}:
+    get:
+      summary: Parent checkout detail with seller orders and payment status (customer owner, owning seller scoped, or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Checkout detail } }
+  /orders/{id}/cancel:
+    post:
+      summary: Cancel a parent checkout (customer within cancel window or Gebeta staff, reason required)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Checkout cancelled } }
+  /orders/{id}/status:
+    post:
+      summary: Transition seller order fulfillment status (seller accept/ready/cancel, delivery pickup/delivered, staff override)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Order transitioned } }
+  /track:
+    get:
+      summary: Progress-only order tracking by parent order code (no PII exposed)
+      responses: { "200": { description: Tracked checkout progress } }
+  /payments:
+    get:
+      summary: Payment record for a parent checkout (customer owner, owning seller read-only, or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Payment record } }
+  /payments/{id}:
+    get:
+      summary: Payment record detail (scoped read)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Payment detail } }
+  /payments/receipt:
+    post:
+      summary: Upload bank/wallet payment receipt for a checkout (customer only)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Payment moved to PENDING_VERIFICATION } }
   /payments/verify:
     post:
-      summary: Verify or reject bank transfer receipt (owning seller/manager/admin)
+      summary: Verify or reject a submitted receipt (Gebeta staff only)
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
       responses: { "200": { description: Payment updated } }
+  /payments/refund:
+    post:
+      summary: Request a refund for a paid checkout (customer only)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "201": { description: Refund requested } }
+  /seller/orders:
+    get:
+      summary: Seller fulfillment queue scoped to businesses owned by the acting seller
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Seller orders } }
+  /seller/orders/{id}:
+    get:
+      summary: Seller order detail (owning seller or Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Seller order } }
+  /admin/orders:
+    get:
+      summary: Gebeta admin oversight over all parent checkouts (filter by paymentStatus/status)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: All checkouts } }
+  /admin/refunds:
+    get:
+      summary: List all refund requests (Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Refund list } }
+    post:
+      summary: Reject a refund request (?action=reject, Gebeta staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Refund rejected } }
+  /admin/refunds/approve:
+    post:
+      summary: Approve refund (Gebeta staff only)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Refund approved } }
+  /admin/fees:
+    get:
+      summary: Read Gebeta service fee configuration (staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Fee configuration } }
+    post:
+      summary: Update Gebeta service fee configuration (staff)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Fee configuration updated } }
+  /admin/applications/approve:
+    post:
+      summary: Approve seller application (super_admin only)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Approved } }
+  /admin/reviews/moderate:
+    post:
+      summary: Moderate review (super_admin only)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Review moderated } }
+  /promotions:
+    get:
+      summary: List active promotions (staff may include inactive)
+      responses: { "200": { description: Promotion list } }
+    post:
+      summary: Create promotion (super_admin globally; seller for own business)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "201": { description: Promotion created } }
+  /promotions/update:
+    post:
+      summary: Update promotion (super_admin globally; seller for own business)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Promotion updated } }
+  /promotions/redeem:
+    post:
+      summary: Validate and atomically redeem a promotion code
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "201": { description: Promotion redeemed } }
+  /deliveries:
+    get:
+      summary: Rider-scoped delivery assignment queue
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "200": { description: Delivery assignments } }
+  /deliveries/assign:
+    post:
+      summary: Assign a rider to a seller order (delivery/manager/super_admin)
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
+      responses: { "201": { description: Rider assigned } }
   /deliveries/location:
     get:
       summary: Get latest delivery location ping for an order
@@ -108,11 +247,6 @@ paths:
       summary: Submit a review (pending moderation)
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
       responses: { "201": { description: Review submitted } }
-  /promotions/redeem:
-    post:
-      summary: Validate and atomically redeem a promotion code
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "201": { description: Promotion redeemed } }
   /support/tickets:
     get:
       summary: List current user notifications
@@ -147,18 +281,3 @@ paths:
       summary: Mark all notifications as read
       security: [{ bearerAuth: [] }, { cookieAuth: [] }]
       responses: { "200": { description: All marked read } }
-  /admin/applications/approve:
-    post:
-      summary: Approve seller application (super_admin only)
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "200": { description: Approved } }
-  /admin/refunds/approve:
-    post:
-      summary: Approve refund (manager/super_admin only)
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "200": { description: Refund approved } }
-  /admin/reviews/moderate:
-    post:
-      summary: Moderate review (super_admin only)
-      security: [{ bearerAuth: [] }, { cookieAuth: [] }]
-      responses: { "200": { description: Review moderated } }
