@@ -27,3 +27,9 @@ gebeta-flutter/.flutter-plugins-dependencies
 *.log
 .DS_Store
 Thumbs.db
+# Local Git worktrees
+.worktrees/
+
+# Android generated build artifacts
+gebeta-flutter/android/.kotlin/
+gebeta-flutter/android/build/
