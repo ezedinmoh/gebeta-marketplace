@@ -84,24 +84,24 @@ function apiProductToUi(p: ApiProduct, businessId: string): Product {
 }
 
 export async function getSellerShop(userId: string): Promise<Vendor | null> {
-  // Try API first (fetches businesses owned by authenticated user).
+  // Real API is authoritative — return null if the user has no active owned shop.
   try {
     const result = await gebetaApi.catalog.listVendors();
     const ownedBusiness = result.vendors.find((v) => v.ownerId === userId);
-    if (ownedBusiness) return apiBusinessToVendor(ownedBusiness);
-  } catch {
-    // Fall back to localStorage.
+    return ownedBusiness ? apiBusinessToVendor(ownedBusiness) : null;
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status !== 401) throw error;
   }
   return getAppData().vendors.find((vendor) => vendor.ownerId === userId) ?? null;
 }
 
 export async function getSellerProducts(shopId: string): Promise<Product[]> {
-  // Try API first.
+  // Real API is authoritative.
   try {
     const result = await gebetaApi.catalog.listProducts({ businessId: shopId });
     return result.products.map((p) => apiProductToUi(p, shopId));
-  } catch {
-    // Fall back to localStorage.
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status !== 401) throw error;
   }
   return getAppData().products.filter((product) => product.vendorId === shopId);
 }

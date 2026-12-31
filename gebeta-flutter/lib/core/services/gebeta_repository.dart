@@ -3,21 +3,191 @@ import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../api/api_client.dart';
+import '../api/gebeta_api_service.dart';
 import '../config/app_config.dart';
 import '../data/catalog_data.dart';
 import '../data/demo_seed.dart';
 import '../data/placeholder_data.dart';
 import '../models/models.dart';
 import '../storage/app_storage.dart';
+import '../storage/token_store.dart';
 import '../utils/commerce.dart';
 import '../utils/gebeta_images.dart';
 
-/// Isolated local/demo repository matching expo/services/app-store.ts, auth-service.ts,
-/// checkout-service.ts, order-service.ts, shopping-service.ts, review-service.ts,
-/// preferences-service.ts, marketplace-service.ts, location-service.ts.
+/// Shared repository bridging the existing UI state with the centralized
+/// `/api/v1/*` backend (`GebetaApiService`).
 class GebetaRepository {
   GebetaRepository._();
   static final GebetaRepository instance = GebetaRepository._();
+
+  final TokenStore tokenStore = MemoryTokenStore();
+  late final GebetaApiClient apiClient = GebetaApiClient(tokenStore: tokenStore);
+  late final GebetaApiService api = GebetaApiService(
+    client: apiClient,
+    tokenStore: tokenStore,
+  );
+
+  /// Fetches live active vendors from `/api/v1/vendors` and syncs into local cache.
+  Future<List<Vendor>> syncVendorsFromApi() async {
+    final rawList = await api.listVendors();
+    final vendors = rawList.whereType<Map<String, dynamic>>().map((v) {
+      final name = (v['name'] as String?) ?? '';
+      final initials = name
+          .split(RegExp(r'\s+'))
+          .where((part) => part.isNotEmpty)
+          .take(2)
+          .map((part) => part[0].toUpperCase())
+          .join();
+      final minutes = (v['deliveryMinutes'] as num?)?.toInt() ?? 25;
+      return Vendor(
+        id: (v['id'] as String?) ?? '',
+        name: name,
+        initials: initials.isEmpty ? 'G' : initials,
+        cover: v['cover'] as String?,
+        category: 'Marketplace',
+        rating: 4.8,
+        reviews: 0,
+        followers: '0',
+        deliveryTime: '$minutes min',
+        hours: 'Open now',
+        location: 'Addis Ababa',
+        badge: 'Verified',
+        tone: 'amber',
+        description: (v['description'] as String?) ?? '',
+        deliveryFee: (v['deliveryFee'] as num?) ?? 40,
+        ownerId: v['ownerId'] as String?,
+      );
+    }).toList();
+    if (vendors.isNotEmpty) {
+      updateAppData((data) {
+        data.vendors
+          ..clear()
+          ..addAll(vendors);
+      });
+    }
+    return vendors;
+  }
+
+  /// Signs in against `POST /api/v1/auth/login` (`clientType: 'mobile'`).
+  Future<Account> loginWithApi(String email, String password) async {
+    final data = await api.login(email: email, password: password);
+    final user = (data['user'] as Map<String, dynamic>?) ?? const {};
+    final roles = ((user['roles'] as List<dynamic>?) ?? const ['customer'])
+        .map((r) => r.toString())
+        .toList();
+    final account = Account(
+      id: (user['id'] as String?) ?? '',
+      email: (user['email'] as String?) ?? email.trim().toLowerCase(),
+      password: '',
+      name: (user['name'] as String?) ?? '',
+      phone: (user['phone'] as String?) ?? '',
+      roles: roles,
+      verified: user['verified'] == true,
+      createdAt: (user['createdAt'] as String?) ?? DateTime.now().toUtc().toIso8601String(),
+    );
+    updateAppData((appData) {
+      appData.accounts.removeWhere((a) => a.id == account.id || a.email == account.email);
+      appData.accounts.add(account);
+    });
+    _createSession(account.id, true);
+    return account;
+  }
+
+  /// Revokes mobile session via `POST /api/v1/auth/logout` and clears local tokens.
+  Future<void> signOutWithApi() async {
+    try {
+      await api.logout();
+    } finally {
+      signOut();
+    }
+  }
+
+  /// Registers a customer account via `POST /api/v1/auth/register`.
+  Future<Map<String, dynamic>> registerWithApi({
+    required String fullName,
+    required String email,
+    String? phone,
+    required String password,
+  }) =>
+      api.register(
+        name: fullName,
+        email: email,
+        phone: phone,
+        password: password,
+      );
+
+  /// Verifies email OTP via `POST /api/v1/auth/verify-email`.
+  Future<Map<String, dynamic>> verifyEmailWithApi({
+    required String email,
+    required String code,
+  }) =>
+      api.verifyEmail(email: email, code: code);
+
+  /// Fetches live products from `/api/v1/products` and syncs into local cache.
+  Future<List<Product>> syncProductsFromApi({String? businessId}) async {
+    final rawList = await api.listProducts(businessId: businessId);
+    final products = rawList.whereType<Map<String, dynamic>>().map((p) {
+      final categoryMap = p['category'] as Map<String, dynamic>?;
+      final price = (p['price'] as num?) ?? 0;
+      return Product(
+        id: (p['id'] as String?) ?? '',
+        name: (p['name'] as String?) ?? '',
+        amharic: (p['amharicName'] as String?) ?? '',
+        short: (p['description'] as String?) ?? '',
+        ingredient: '',
+        description: (p['description'] as String?) ?? '',
+        price: price,
+        originalPrice: p['originalPrice'] as num?,
+        image: (p['image'] as String?) ?? '',
+        vendorId: (p['businessId'] as String?) ?? '',
+        category: (categoryMap?['name'] as String?) ?? 'General',
+        family: (p['family'] as String?) ?? 'food',
+        rating: (p['rating'] as num?)?.toDouble() ?? 4.8,
+        reviews: (p['reviewCount'] as num?)?.toInt() ?? 0,
+        sold: (p['sold'] as num?)?.toInt() ?? 0,
+        deliveryTime: 25,
+        freeDelivery: false,
+        fasting: false,
+        isNew: false,
+        available: p['available'] != false,
+        tone: 'amber',
+        tint: '#FEF3C7',
+        tintEnd: '#FDE68A',
+        accent: '#B45309',
+        ink: '#1F1F1F',
+        nutrition: const Nutrition(calories: 0, protein: 0, carbs: 0, fibre: 0),
+        sprites: const [],
+        sized: false,
+      );
+    }).toList();
+
+    if (products.isNotEmpty) {
+      updateAppData((data) {
+        if (businessId != null && businessId.isNotEmpty) {
+          data.products.removeWhere((item) => item.vendorId == businessId);
+        } else {
+          data.products.clear();
+        }
+        data.products.addAll(products);
+      });
+    }
+    return products;
+  }
+
+  /// Submits a review (pending moderation) via `POST /api/v1/reviews`.
+  Future<Map<String, dynamic>> submitReviewWithApi({
+    required String targetType,
+    required String targetId,
+    required int rating,
+    required String text,
+  }) =>
+      api.submitReview(
+        targetType: targetType,
+        targetId: targetId,
+        rating: rating,
+        text: text,
+      );
 
   AppData createSeedData() {
     return AppData(

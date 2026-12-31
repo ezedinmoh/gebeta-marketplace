@@ -2,6 +2,13 @@
 class AppConfig {
   static const String appName = 'Gebeta';
 
+  /// Shared backend API base URL. Override with:
+  /// `--dart-define=API_BASE_URL=http://localhost:3000/api/v1`
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:3000/api/v1',
+  );
+
   static const String storageDataKey = 'gebeta.data.v2';
   static const String storageSessionKey = 'gebeta.session.v1';
   static const String storageRecoveryKey = 'gebeta.recovery.v1';

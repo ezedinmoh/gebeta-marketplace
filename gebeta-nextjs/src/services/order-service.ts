@@ -24,18 +24,16 @@ function requireRole(data: ReturnType<typeof getAppData>, userId: string, role: 
 }
 
 export async function listCustomerOrders(userId: string): Promise<Order[]> {
-  // Try real API — returns all checkouts for the authenticated user.
+  // Real API is authoritative — return its result directly (even when empty).
   try {
     const result = await gebetaApi.orders.listMine();
-    if (result.checkouts.length) {
-      return newestFirst(
-        result.checkouts.flatMap((co) =>
-          co.orders.map((o) => sellerOrderToUi(o, co))
-        )
-      );
-    }
-  } catch {
-    // Fall back to localStorage.
+    return newestFirst(
+      result.checkouts.flatMap((co) =>
+        co.orders.map((o) => sellerOrderToUi(o, co)),
+      ),
+    );
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status !== 401) throw error;
   }
   return newestFirst(getAppData().orders.filter((order) => order.customer_id === userId));
 }

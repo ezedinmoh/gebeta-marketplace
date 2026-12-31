@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/catalog";
+import { gebetaApi } from "@/lib/gebeta-api";
 import { createId, readJson, writeJson } from "./storage";
 
 export type ProductReview = {
@@ -62,4 +63,33 @@ export function reviewSummary(product: Product, local = readProductReviews(produ
     return { stars, count: Math.round(product.reviews * baseShare) + localCount };
   });
   return { average, count, breakdown };
+}
+
+
+export async function fetchApprovedProductReviews(productId: string): Promise<ProductReview[]> {
+  const result = await gebetaApi.reviews.listApproved("product", productId);
+  return (result.reviews as Array<{
+    id: string;
+    targetId: string;
+    rating: number;
+    text: string;
+    authorId?: string;
+    createdAt: string;
+  }>).map((r) => ({
+    id: r.id,
+    productId: r.targetId,
+    rating: r.rating,
+    text: r.text,
+    author: "Verified customer",
+    createdAt: r.createdAt,
+  }));
+}
+
+export async function submitProductReview(productId: string, rating: number, text: string) {
+  return gebetaApi.reviews.submit({
+    targetType: "product",
+    targetId: productId,
+    rating,
+    text: text.trim(),
+  });
 }

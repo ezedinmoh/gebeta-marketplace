@@ -247,8 +247,10 @@ export async function trackOrderByNumber(code: string): Promise<TrackedOrder | n
       itemCount: tracked.itemCount,
       ownOrderId: tracked.ownCheckoutId,
     };
-  } catch {
-    // Fall back to localStorage.
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 404) return null;
+    if (error instanceof ApiClientError && error.status >= 400 && error.status < 500) throw error;
+    // Fall back to localStorage only when the API server is unreachable.
   }
 
   const data = getAppData();

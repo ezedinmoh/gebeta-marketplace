@@ -1,0 +1,107 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gebeta_customer/core/api/api_client.dart';
+import 'package:gebeta_customer/core/api/gebeta_api_service.dart';
+import 'package:gebeta_customer/core/storage/token_store.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  test('mobile login stores tokens and logout clears them', () async {
+    final store = MemoryTokenStore();
+    final client = GebetaApiClient(
+      tokenStore: store,
+      baseUrl: 'http://localhost:3000/api/v1',
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/auth/login')) {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body['clientType'], 'mobile');
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'user': {'id': 'u1', 'email': 'customer@gebeta.com'},
+                'accessToken': 'mobile-acc',
+                'refreshToken': 'mobile-ref',
+              },
+              'requestId': 'r1',
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/auth/logout')) {
+          expect(request.headers['Authorization'], 'Bearer mobile-acc');
+          return http.Response(
+            jsonEncode({'data': {'loggedOut': true}, 'requestId': 'r2'}),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    final api = GebetaApiService(client: client, tokenStore: store);
+    await api.login(email: 'Customer@Gebeta.com', password: 'Password123!');
+    expect(await store.readAccessToken(), 'mobile-acc');
+    expect(await store.readRefreshToken(), 'mobile-ref');
+
+    await api.logout();
+    expect(await store.readAccessToken(), isNull);
+    expect(await store.readRefreshToken(), isNull);
+  });
+
+  test('placeOrder sends Idempotency-Key header and listVendors parses list', () async {
+    final store = MemoryTokenStore();
+    await store.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+
+    final client = GebetaApiClient(
+      tokenStore: store,
+      baseUrl: 'http://localhost:3000/api/v1',
+      httpClient: MockClient((request) async {
+        if (request.url.path.endsWith('/vendors')) {
+          return http.Response(
+            jsonEncode({
+              'data': {
+                'vendors': [
+                  {'id': 'v1', 'name': 'Burger House'},
+                ],
+              },
+              'requestId': 'r1',
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/orders') && request.method == 'POST') {
+          expect(request.headers['Idempotency-Key'], 'req-order-1');
+          return http.Response(
+            jsonEncode({'data': {'orders': []}, 'requestId': 'r2'}),
+            201,
+          );
+        }
+        if (request.url.path.endsWith('/notifications/unread-count')) {
+          return http.Response(
+            jsonEncode({'data': {'unreadCount': 3}, 'requestId': 'r3'}),
+            200,
+          );
+        }
+        return http.Response('{}', 404);
+      }),
+    );
+
+    final api = GebetaApiService(client: client, tokenStore: store);
+    final vendors = await api.listVendors();
+    expect(vendors, hasLength(1));
+
+    await api.placeOrder(
+      requestId: 'req-order-1',
+      address: 'Bole Medhanialem',
+      zone: 'Bole',
+      paymentMethod: 'Chapa',
+      items: [
+        {'productId': 'p1', 'quantity': 2},
+      ],
+    );
+
+    expect(await api.unreadNotificationCount(), 3);
+  });
+}
