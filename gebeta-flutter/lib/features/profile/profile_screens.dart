@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -1319,6 +1321,14 @@ class _ProfileFeedbackScreenState extends State<ProfileFeedbackScreen> {
                   try {
                     if (acc.isSignedIn) {
                       GebetaRepository.instance.submitFeedback(acc.account!.id, _category, _msgCtrl.text, _rating);
+                      unawaited(
+                        GebetaRepository.instance.api
+                            .createSupportTicket(
+                              subject: _category,
+                              message: _msgCtrl.text,
+                            )
+                            .catchError((_) => <String, dynamic>{}),
+                      );
                     } else {
                       PlaceholderData.saveFeedback(_category, _msgCtrl.text, _rating);
                     }
