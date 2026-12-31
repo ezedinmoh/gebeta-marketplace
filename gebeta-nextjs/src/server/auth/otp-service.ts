@@ -97,6 +97,11 @@ export async function consumeOtp(userId: string, purpose: OtpPurpose, code: stri
   }
 }
 
+function logEmailFailure(event: string, error: unknown): void {
+  const errCode = error && typeof error === "object" && "code" in error ? String(error.code) : "EMAIL_SEND_FAILED";
+  console.error(`[auth.${event}] email send failed`, { code: errCode });
+}
+
 export async function verifyEmailWithOtp(email: string, code: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (!user) throw new AuthError("INVALID_OTP", "Verification code is invalid or expired.", 400);
@@ -104,7 +109,11 @@ export async function verifyEmailWithOtp(email: string, code: string): Promise<v
 
   await consumeOtp(user.id, "EMAIL_VERIFICATION", code);
   await prisma.user.update({ where: { id: user.id }, data: { verified: true } });
-  await sendWelcomeEmail({ to: user.email, name: user.name }).catch(() => undefined);
+  try {
+    await sendWelcomeEmail({ to: user.email, name: user.name });
+  } catch (error) {
+    logEmailFailure("welcome", error);
+  }
 }
 
 export async function resendVerificationEmail(email: string): Promise<void> {
@@ -150,7 +159,11 @@ export async function resetPasswordWithOtp(input: {
     });
   });
 
-  await sendPasswordChangedNotice({ to: user.email, name: user.name }).catch(() => undefined);
+  try {
+    await sendPasswordChangedNotice({ to: user.email, name: user.name });
+  } catch (error) {
+    logEmailFailure("password_changed", error);
+  }
 }
 
 export async function changePasswordForUser(input: {
@@ -176,5 +189,9 @@ export async function changePasswordForUser(input: {
       data: { actorId: user.id, action: "user.password_change", resource: "user", resourceId: user.id },
     });
   });
-  await sendPasswordChangedNotice({ to: user.email, name: user.name }).catch(() => undefined);
+  try {
+    await sendPasswordChangedNotice({ to: user.email, name: user.name });
+  } catch (error) {
+    logEmailFailure("password_changed", error);
+  }
 }

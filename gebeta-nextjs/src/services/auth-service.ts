@@ -259,3 +259,11 @@ export async function exportAccountData(userId: string) {
   const { password: _password, ...profile } = account;
   return { profile, orders: getAppData().orders.filter((order) => order.customer_id === userId), feedback: readJson(`gebeta.feedback.${userId}`, []) };
 }
+
+
+export async function resendVerificationCode(email: string): Promise<void> {
+  await apiRequest<{ message: string }>("/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+}

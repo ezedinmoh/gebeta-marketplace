@@ -90,4 +90,25 @@ describe("OTP, Email & Recovery Service (SQLite + mock transport)", () => {
     const finalLogin = await loginUser({ email, password: "FinalPassword123!", clientType: "web" });
     expect(finalLogin.user.id).toBe(user.id);
   });
+
+  it("reports emailSent: false honestly when SMTP transport fails on registration", async () => {
+    const email = `smtp-fail-${Date.now()}-${Math.random().toString(36).slice(2)}@gebeta.test`;
+    createdEmails.push(email);
+
+    setEmailTransportForTesting({
+      send: async () => {
+        const err = new Error("Connection timed out") as Error & { code?: string };
+        err.code = "ETIMEDOUT";
+        throw err;
+      },
+    });
+
+    const result = await registerUser({
+      name: "SMTP Fail User",
+      email,
+      password: "StrongPassword123!",
+    });
+    expect(result.emailSent).toBe(false);
+    expect(result.user.verified).toBe(false);
+  });
 });

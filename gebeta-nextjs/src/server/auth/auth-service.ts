@@ -58,7 +58,7 @@ export async function registerUser(input: {
   email: string;
   phone?: string | null;
   password: string;
-}): Promise<{ user: AuthUserDTO; verificationCodeForDev?: string }> {
+}): Promise<{ user: AuthUserDTO; emailSent: boolean; verificationCodeForDev?: string }> {
   const email = input.email.trim().toLowerCase();
   const phone = input.phone?.trim() || null;
 
@@ -108,10 +108,18 @@ export async function registerUser(input: {
     include: { roles: { include: { role: true } } },
   });
 
-  await sendVerificationOtp({ to: user.email, name: user.name, code }).catch(() => undefined);
+  let emailSent = false;
+  try {
+    await sendVerificationOtp({ to: user.email, name: user.name, code });
+    emailSent = true;
+  } catch (error) {
+    const errCode = error && typeof error === "object" && "code" in error ? String(error.code) : "EMAIL_SEND_FAILED";
+    console.error("[auth.register] verification email failed", { code: errCode });
+  }
 
   return {
     user: toUserDTO(user),
+    emailSent,
     ...(process.env.NODE_ENV !== "production" ? { verificationCodeForDev: code } : {}),
   };
 }
