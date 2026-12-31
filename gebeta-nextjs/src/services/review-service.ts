@@ -93,3 +93,31 @@ export async function submitProductReview(productId: string, rating: number, tex
     text: text.trim(),
   });
 }
+
+
+export async function fetchApprovedShopReviews(shopId: string): Promise<ProductReview[]> {
+  const result = await gebetaApi.reviews.listApproved("business", shopId);
+  return (result.reviews as Array<{
+    id: string;
+    targetId: string;
+    rating: number;
+    text: string;
+    createdAt: string;
+  }>).map((r) => ({
+    id: r.id,
+    productId: r.targetId,
+    rating: r.rating,
+    text: r.text,
+    author: "Verified customer",
+    createdAt: r.createdAt,
+  }));
+}
+
+export async function submitShopReview(shopId: string, rating: number, text: string) {
+  return gebetaApi.reviews.submit({
+    targetType: "business",
+    targetId: shopId,
+    rating,
+    text: text.trim(),
+  });
+}

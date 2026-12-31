@@ -91,12 +91,61 @@ class GebetaAccountState extends ChangeNotifier {
     _repo.signOut();
     refresh();
   }
+
+  /// Authenticates against `POST /api/v1/auth/login` (`clientType: 'mobile'`).
+  Future<Account> loginWithApi(String email, String password) async {
+    final acc = await _repo.loginWithApi(email, password);
+    _account = acc;
+    _ready = true;
+    notifyListeners();
+    return acc;
+  }
+
+  /// Registers a customer account via `POST /api/v1/auth/register`.
+  Future<Map<String, dynamic>> registerWithApi({
+    required String fullName,
+    required String email,
+    String? phone,
+    required String password,
+  }) =>
+      _repo.registerWithApi(
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        password: password,
+      );
+
+  /// Verifies email OTP via `POST /api/v1/auth/verify-email`.
+  Future<Map<String, dynamic>> verifyEmailWithApi(String email, String code) =>
+      _repo.verifyEmailWithApi(email: email, code: code);
+
+  /// Revokes mobile session via `POST /api/v1/auth/logout` and clears tokens.
+  Future<void> signOutWithApi() async {
+    await _repo.signOutWithApi();
+    refresh();
+  }
 }
 
 class GebetaCatalogState extends ChangeNotifier {
   GebetaCatalogState(this._repo);
 
   final GebetaRepository _repo;
+  bool _syncing = false;
+  bool get syncing => _syncing;
+
+  /// Syncs live vendors and products from `/api/v1/vendors` and `/api/v1/products`.
+  Future<void> syncFromApi() async {
+    if (_syncing) return;
+    _syncing = true;
+    notifyListeners();
+    try {
+      await _repo.syncVendorsFromApi();
+      await _repo.syncProductsFromApi();
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
   CatalogFilters _menuFilters = const CatalogFilters();
 
   List<Product> get products =>

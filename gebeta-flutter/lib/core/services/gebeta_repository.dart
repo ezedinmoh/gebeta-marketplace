@@ -190,6 +190,10 @@ class GebetaRepository {
         text: text,
       );
 
+  /// Fetches approved shop/business reviews via `GET /api/v1/reviews?targetType=business`.
+  Future<List<dynamic>> fetchApprovedShopReviewsFromApi(String businessId) =>
+      api.listApprovedReviews(targetType: 'business', targetId: businessId);
+
   AppData createSeedData() {
     return AppData(
       version: 2,
