@@ -907,7 +907,7 @@ class _TrackScreenState extends State<TrackScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final next = _ctrl.text.trim();
     if (next.replaceAll(RegExp(r'[^a-z0-9]', caseSensitive: false), '').length < 6) {
       setState(() => _hint = 'Enter the full order ID, for example #GBT20261218001.');
@@ -917,6 +917,19 @@ class _TrackScreenState extends State<TrackScreen> {
       _hint = '';
       _code = next;
     });
+    try {
+      final result = await GebetaRepository.instance.trackOrderFromApi(next);
+      final tracked = result['tracked'];
+      if (!mounted) return;
+      if (tracked is Map<String, dynamic>) {
+        final status = (tracked['status'] as String?) ?? '';
+        if (status.isNotEmpty) {
+          setState(() => _hint = 'Live status: $status');
+        }
+      }
+    } catch (_) {
+      // Keep local tracking lookup when offline or unreached.
+    }
   }
 
   @override
