@@ -36,6 +36,41 @@ export async function executeSuperAdmin(c: Command) {
       await gebetaApi.admin.moderateReview({ reviewId: targetReview.id, status: apiStatus });
       syncedWithBackend = true;
     }
+  } else if (c.resource === "campaigns" && c.action === "create" && c.name?.trim()) {
+    const title = c.name.trim();
+    const slug =
+      text(c.payload?.["slug"]).trim() ||
+      title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 60) ||
+      `campaign-${Date.now().toString(36)}`;
+    const statusRaw = text(c.payload?.["status"], "draft");
+    const status =
+      statusRaw === "active" || statusRaw === "paused" || statusRaw === "ended" ? statusRaw : "draft";
+    await gebetaApi.campaigns.create({
+      slug,
+      title,
+      subtitle: text(c.message ?? c.payload?.["description"]).trim() || null,
+      status,
+    });
+    syncedWithBackend = true;
+  } else if (c.resource === "banners" && c.action === "create" && c.name?.trim()) {
+    const title = c.name.trim();
+    const placementRaw = text(c.payload?.["placement"], "home_hero");
+    const placement =
+      placementRaw === "home_strip" || placementRaw === "deals" ? placementRaw : "home_hero";
+    await gebetaApi.banners.create({
+      title,
+      subtitle: text(c.message ?? c.payload?.["subtitle"]).trim() || null,
+      imageUrl: text(c.payload?.["imageUrl"] ?? c.payload?.["image"]).trim() || null,
+      ctaLabel: text(c.payload?.["ctaLabel"]).trim() || null,
+      ctaHref: text(c.payload?.["ctaHref"] ?? c.payload?.["destination"]).trim() || null,
+      placement,
+      active: c.payload?.["active"] !== false,
+    });
+    syncedWithBackend = true;
   }
   let message = "Demo changes saved locally";
   updateAppData((d) => {
@@ -79,8 +114,14 @@ export async function executeSuperAdmin(c: Command) {
       message = handleDisputeSubcommand(d, account, c);
     } else if (c.resource === "campaigns") {
       message = handleCampaignSubcommand(d, account, c);
+      if (syncedWithBackend) {
+        message = message.replace(/\s*\(demo\)$/i, "") + " · synced with backend";
+      }
     } else if (c.resource === "banners") {
       message = handleBannerSubcommand(d, account, c);
+      if (syncedWithBackend) {
+        message = message.replace(/\s*\(demo\)$/i, "") + " · synced with backend";
+      }
     } else if (c.resource === "integrations") {
       const integration = s.integrations.find((item) => item.id === c.id);
       if (!integration) throw new Error("Integration not found.");
