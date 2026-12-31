@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -153,8 +155,29 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
     final shopping = context.read<GebetaShoppingState>();
     final ordersState = context.read<GebetaOrdersState>();
+    final account = context.read<GebetaAccountState>();
+    final cartSnapshot = shopping.cart.toList();
     try {
-      final orders = GebetaRepository.instance.submitCheckout(shopping.cart, _draft, _requestId);
+      final orders = GebetaRepository.instance.submitCheckout(cartSnapshot, _draft, _requestId);
+      if (account.isSignedIn && cartSnapshot.isNotEmpty) {
+        unawaited(
+          GebetaRepository.instance
+              .placeOrderWithApi(
+                requestId: _requestId,
+                address: _draft.address,
+                zone: _draft.zone,
+                paymentMethod: _draft.method,
+                promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
+                items: cartSnapshot
+                    .map((item) => {
+                          'productId': item.product.id,
+                          'quantity': item.quantity,
+                        })
+                    .toList(),
+              )
+              .catchError((_) => <String, dynamic>{}),
+        );
+      }
       final first = orders.first;
       final orderedShort = shopping.cart.isNotEmpty ? shopping.cart.first.product.short : 'your order';
       _placed = true;
