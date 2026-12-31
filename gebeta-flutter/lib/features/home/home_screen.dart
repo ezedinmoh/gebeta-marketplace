@@ -27,6 +27,15 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _flashKey = GlobalKey();
   final GlobalKey _bundlesKey = GlobalKey();
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<GebetaCatalogState>().syncFromApi().catchError((_) {}));
+    });
+  }
+
   void _scrollTo(GlobalKey key) {
     final ctx = key.currentContext;
     if (ctx != null) {
