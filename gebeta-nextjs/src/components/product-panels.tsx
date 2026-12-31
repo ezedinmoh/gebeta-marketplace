@@ -7,7 +7,7 @@ import type { Product, Vendor } from "@/lib/catalog";
 import { formatPrice } from "@/lib/catalog";
 import type { Size } from "@/lib/juices";
 import { addItem, unitPrice } from "@/lib/juices";
-import { addProductReview, listProductReviews, reviewSummary, type ProductReview } from "@/services/review-service";
+import { addProductReview, listProductReviews, reviewSummary, submitProductReview, type ProductReview } from "@/services/review-service";
 import { useAccount } from "./account-store";
 import { useShopping } from "./shopping-store";
 import { SafeImage } from "./safe-image";
@@ -85,6 +85,7 @@ export function ReviewsPanel({ product, localReviews, summary, onReview, id }: {
     event.preventDefault(); setError(""); setSaved(false);
     try {
       const review = addProductReview(product.id, rating, text, name || "Guest food lover");
+      void submitProductReview(product.id, review.rating, review.text).catch(() => undefined);
       onReview(review); setText(""); setRating(0); setSaved(true); setFormOpen(false);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your review could not be saved."); }
   }
