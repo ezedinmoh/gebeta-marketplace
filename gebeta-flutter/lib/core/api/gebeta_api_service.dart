@@ -78,6 +78,30 @@ class GebetaApiService {
     return data;
   }
 
+  Future<Map<String, dynamic>> loginWithGoogle({
+    required String idToken,
+    String? deviceInfo,
+  }) async {
+    final data = await client.post(
+      '/auth/google',
+      auth: false,
+      body: {
+        'idToken': idToken,
+        'clientType': 'mobile',
+        if (deviceInfo != null && deviceInfo.isNotEmpty) 'deviceInfo': deviceInfo,
+      },
+    );
+    final accessToken = data['accessToken'];
+    final refreshToken = data['refreshToken'];
+    if (accessToken is String && refreshToken is String) {
+      await tokenStore.saveTokens(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
+    }
+    return data;
+  }
+
   Future<void> logout() async {
     try {
       await client.post('/auth/logout');
