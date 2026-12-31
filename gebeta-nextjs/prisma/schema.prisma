@@ -429,3 +429,42 @@ model Notification {
   updatedAt DateTime  @updatedAt
   @@index([userId, read])
 }
+
+// Document 12 — Campaigns & Banners (PostgreSQL-portable)
+
+model Campaign {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  subtitle    String?
+  audience    String    @default("all") // all | customers | new_customers
+  status      String    @default("draft") // draft | active | paused | ended
+  startsAt    DateTime?
+  endsAt      DateTime?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  banners Banner[]
+
+  @@index([status, sortOrder])
+}
+
+model Banner {
+  id          String    @id @default(cuid())
+  campaignId  String?
+  title       String
+  subtitle    String?
+  imageUrl    String?
+  ctaLabel    String?
+  ctaHref     String?
+  placement   String    @default("home_hero") // home_hero | home_strip | deals
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  @@index([placement, active, sortOrder])
+}

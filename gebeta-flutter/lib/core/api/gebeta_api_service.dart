@@ -210,6 +210,21 @@ class GebetaApiService {
         },
       );
 
+  // --- Campaigns & Banners ---
+
+  Future<List<dynamic>> listCampaigns() async {
+    final data = await client.get('/campaigns', auth: false);
+    return (data['campaigns'] as List<dynamic>?) ?? const [];
+  }
+
+  Future<List<dynamic>> listBanners({String? placement}) async {
+    final query = placement != null && placement.isNotEmpty
+        ? '?placement=${Uri.encodeQueryComponent(placement)}'
+        : '';
+    final data = await client.get('/banners$query', auth: false);
+    return (data['banners'] as List<dynamic>?) ?? const [];
+  }
+
   // --- Support & Notifications ---
 
   Future<Map<String, dynamic>> createSupportTicket({
