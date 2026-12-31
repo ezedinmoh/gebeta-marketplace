@@ -7,7 +7,8 @@ import type {
   Vendor,
 } from "@/lib/catalog";
 import { createId } from "../storage";
-import { updateAppData } from "../app-store";
+import { getAppData, updateAppData } from "../app-store";
+import { gebetaApi } from "@/lib/gebeta-api";
 import type { Account, AppData, Role } from "../types";
 import type { Command } from "./actions";
 import {
@@ -81,7 +82,7 @@ function makeInitials(name: string): string {
   return (words.slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "GB").slice(0, 2);
 }
 
-export function handleBusinessCommand(account: Account, role: Role, c: Command): { message: string } {
+export async function handleBusinessCommand(account: Account, role: Role, c: Command): Promise<{ message: string }> {
   const isAdmin = role === "super_admin";
   const now = new Date().toISOString();
   const payload = c.payload ?? {};
@@ -89,6 +90,20 @@ export function handleBusinessCommand(account: Account, role: Role, c: Command):
   // 1. Application review (fixes previous "Business not found." bug)
   if (c.action === "review") {
     if (!isAdmin) throw new Error("Only Super Admins can review business applications.");
+    const decision = c.value ?? "approve";
+    const snapshot = getAppData();
+    const targetApp = [...snapshot.sellerApplications, ...snapshot.superAdmin.sellerApplications].find(
+      (item) => item.id === c.id,
+    );
+    const isDemoApp =
+      !targetApp ||
+      snapshot.superAdmin.sellerApplications.some((item) => item.id === targetApp.id) ||
+      Boolean((targetApp as { demo?: boolean }).demo);
+    let syncedWithBackend = false;
+    if (decision === "approve" && targetApp && !isDemoApp) {
+      await gebetaApi.admin.approveApplication(targetApp.id);
+      syncedWithBackend = true;
+    }
     let message = "Application updated (demo)";
     updateAppData((d) => {
       const app = [...d.sellerApplications, ...d.superAdmin.sellerApplications].find(
@@ -156,7 +171,9 @@ export function handleBusinessCommand(account: Account, role: Role, c: Command):
           d.superAdmin.vendors.unshift(created);
           app.vendorId = vendorId;
         }
-        message = "Application approved and business added (demo)";
+        message = syncedWithBackend
+          ? "Application approved and business added · synced with backend"
+          : "Application approved and business added (demo)";
       } else if (decision === "changes") {
         app.status = "changes_requested";
         message = "Changes requested for application (demo)";

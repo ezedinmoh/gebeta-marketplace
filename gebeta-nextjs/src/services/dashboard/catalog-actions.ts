@@ -1,6 +1,7 @@
 import type { Category, Product } from "@/lib/catalog";
+import { gebetaApi } from "@/lib/gebeta-api";
 import { createId } from "../storage";
-import { updateAppData } from "../app-store";
+import { getAppData, updateAppData } from "../app-store";
 import type { Account, AppData, Role } from "../types";
 import type { Command } from "./actions";
 import {
@@ -100,11 +101,58 @@ function makeProductRecord(
   };
 }
 
-export function handleCatalogCommand(account: Account, role: Role, c: Command): { message: string } {
+export async function handleCatalogCommand(account: Account, role: Role, c: Command): Promise<{ message: string }> {
   const isAdmin = role === "super_admin";
   const now = new Date().toISOString();
   const payload = c.payload ?? {};
   const mode = c.value ?? "toggle_available";
+  const snapshot = getAppData();
+  const isDemoProduct = (p: Product | undefined) =>
+    !p || snapshot.superAdmin.products.some((item) => item.id === p.id) || Boolean(p.description?.includes("(demo"));
+  let syncedWithBackend = false;
+  let serverProductId: string | undefined;
+
+  if (mode === "toggle_available" && c.id) {
+    const target = findProduct(snapshot, c.id);
+    if (target && !isDemoProduct(target)) {
+      await gebetaApi.catalog.updateProduct(target.id, { available: target.available === false });
+      syncedWithBackend = true;
+    }
+  } else if (mode === "save" || c.action === "create") {
+    const name = str(c.name);
+    const price = num(c.amount, 0);
+    if (name.length >= 2 && price > 0) {
+      const existing = findProduct(snapshot, c.id);
+      const availRaw = str(payload["availabilityState"], existing?.availabilityState ?? "available");
+      const availabilityState = isAvailState(availRaw) ? availRaw : "available";
+      const origPrice = num(payload["originalPrice"], 0);
+      if (existing && !isDemoProduct(existing)) {
+        await gebetaApi.catalog.updateProduct(existing.id, {
+          name,
+          price,
+          description: str(c.message, existing.description),
+          available: availabilityState === "available",
+          ...(origPrice > price ? { originalPrice: origPrice } : {}),
+        });
+        syncedWithBackend = true;
+      } else if (!existing) {
+        const vendorId = str(c.shopId ?? payload["vendorId"], snapshot.vendors[0]?.id ?? "");
+        const isDemoVendor = !vendorId || snapshot.superAdmin.vendors.some((v) => v.id === vendorId);
+        if (!isDemoVendor) {
+          const res = await gebetaApi.catalog.createProduct({
+            businessId: vendorId,
+            name,
+            price,
+            description: str(c.message) || null,
+            available: availabilityState === "available",
+          });
+          serverProductId = res.product.id;
+          syncedWithBackend = true;
+        }
+      }
+    }
+  }
+
   let message = "Catalog updated locally (demo)";
 
   updateAppData((d) => {
@@ -121,7 +169,9 @@ export function handleCatalogCommand(account: Account, role: Role, c: Command): 
       p.updatedAt = now;
       p.editHistory = [{ id: createId("ph"), actor: account.name, summary: `Availability → ${p.availabilityState}`, timestamp: now }, ...(p.editHistory ?? [])].slice(0, 25);
       pushLog(d, account, `${account.name}: toggled product availability · ${p.name}`, p.id, p.availabilityState);
-      message = `"${p.name}" marked ${p.availabilityState} (demo)`;
+      message = syncedWithBackend
+        ? `"${p.name}" marked ${p.availabilityState} · synced with backend`
+        : `"${p.name}" marked ${p.availabilityState} (demo)`;
     } else if (mode === "save" || c.action === "create") {
       const name = str(c.name);
       const price = num(c.amount, 0);
@@ -174,9 +224,11 @@ export function handleCatalogCommand(account: Account, role: Role, c: Command): 
         existing.updatedAt = now;
         existing.editHistory = [{ id: createId("ph"), actor: account.name, summary: `Edited (${price} ETB, ${publicationStatus})`, timestamp: now }, ...(existing.editHistory ?? [])].slice(0, 25);
         pushLog(d, account, `${account.name}: edited product · ${name}`, existing.id, `${price} ETB · ${publicationStatus}`);
-        message = `Product "${name}" updated (demo)`;
+        message = syncedWithBackend
+          ? `Product "${name}" updated · synced with backend`
+          : `Product "${name}" updated (demo)`;
       } else {
-        const id = createId("prod");
+        const id = serverProductId ?? createId("prod");
         const created = makeProductRecord(id, name, vendorId, category, price, str(c.message), str(payload["image"]), now, account.name, {
           ...(str(payload["sku"]) ? { sku: str(payload["sku"]) } : {}),
           ...(str(payload["shortDescription"]) ? { shortDescription: str(payload["shortDescription"]) } : {}),
@@ -191,7 +243,9 @@ export function handleCatalogCommand(account: Account, role: Role, c: Command): 
         });
         s.products.unshift(created);
         pushLog(d, account, `${account.name}: created product · ${name}`, id, `${price} ETB`);
-        message = `Product "${name}" created locally (demo)`;
+        message = syncedWithBackend
+          ? `Product "${name}" created · synced with backend`
+          : `Product "${name}" created locally (demo)`;
       }
     } else if (mode === "duplicate") {
       const p = findProduct(d, c.id);

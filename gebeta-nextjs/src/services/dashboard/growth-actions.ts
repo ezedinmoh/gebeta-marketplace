@@ -1,5 +1,6 @@
 import { createId } from "../storage";
-import { updateAppData } from "../app-store";
+import { getAppData, updateAppData } from "../app-store";
+import { gebetaApi } from "@/lib/gebeta-api";
 import type { Account, AppData, Role } from "../types";
 import type { Command } from "./actions";
 import type {
@@ -74,7 +75,7 @@ function pushGrowthLog(d: AppData, account: Account, title: string, resource: st
   });
 }
 
-export function handlePromotionCommand(account: Account, role: Role, c: Command): { message: string } {
+export async function handlePromotionCommand(account: Account, role: Role, c: Command): Promise<{ message: string }> {
   if (role !== "super_admin") {
     throw new Error("Only Gebeta Admin can manage marketplace promotions (confirmed policy).");
   }
@@ -141,6 +142,20 @@ export function handlePromotionCommand(account: Account, role: Role, c: Command)
     const funding = isFunding(fundingRaw) ? fundingRaw : "platform";
     const statusRaw = str(payload["status"], "active");
     const status = isPromoStatus(statusRaw) ? statusRaw : "active";
+    let syncedWithBackend = false;
+    if (type === "percentage" || type === "fixed") {
+      await gebetaApi.promotions.create({
+        code,
+        title: str(payload["title"], code),
+        discountType: type === "percentage" ? "percent" : "fixed",
+        discountValue: amount,
+        businessId: str(c.shopId) && str(c.shopId) !== "platform" ? str(c.shopId) : null,
+        minSubtotal: Math.max(0, num(payload["minimum"], 0)),
+        maxUses: Math.max(1, Math.round(num(payload["limit"], 100))),
+        expiresAt: str(payload["endsAt"]) || null,
+      });
+      syncedWithBackend = true;
+    }
 
     updateAppData((d) => {
       if ([...d.promotions, ...d.superAdmin.promotions].some((p) => p.id.toUpperCase() === code)) {
@@ -169,13 +184,38 @@ export function handlePromotionCommand(account: Account, role: Role, c: Command)
         ...(num(payload["budget"]) > 0 ? { budget: num(payload["budget"]) } : {}),
         couponRequired: bool(payload["couponRequired"], true),
         status,
-        demo: true,
+        demo: !syncedWithBackend,
       };
       d.superAdmin.promotions.unshift(promo);
       pushGrowthLog(d, account, `created promotion ${code}`, code, `${type} · ${funding}-funded · ${status}`);
-      message = `Promotion ${code} saved (${status} · single-offer policy · demo)`;
+      message = syncedWithBackend
+        ? `Promotion ${code} saved (${status} · synced with backend)`
+        : `Promotion ${code} saved (${status} · single-offer policy · demo)`;
     });
     return { message };
+  }
+
+  const snapshot = getAppData();
+  const targetPromo = [...snapshot.promotions, ...snapshot.superAdmin.promotions].find((item) => item.id === c.id);
+  let syncedWithBackend = false;
+  if (targetPromo && !targetPromo.demo) {
+    if (mode === "archive") {
+      await gebetaApi.promotions.update({ promotionId: targetPromo.id, active: false });
+      syncedWithBackend = true;
+    } else if (mode === "edit") {
+      await gebetaApi.promotions.update({
+        promotionId: targetPromo.id,
+        ...(str(payload["title"]) ? { title: str(payload["title"]) } : {}),
+        ...(c.amount !== undefined && c.amount > 0 ? { discountValue: c.amount } : {}),
+        ...(payload["minimum"] !== undefined ? { minSubtotal: Math.max(0, num(payload["minimum"])) } : {}),
+        ...(payload["limit"] !== undefined ? { maxUses: Math.max(1, Math.round(num(payload["limit"]))) } : {}),
+        ...(str(payload["endsAt"]) ? { expiresAt: str(payload["endsAt"]) } : {}),
+      });
+      syncedWithBackend = true;
+    } else {
+      await gebetaApi.promotions.update({ promotionId: targetPromo.id, active: !targetPromo.active });
+      syncedWithBackend = true;
+    }
   }
 
   updateAppData((d) => {
@@ -186,7 +226,7 @@ export function handlePromotionCommand(account: Account, role: Role, c: Command)
       p.active = false;
       p.status = "archived";
       pushGrowthLog(d, account, `archived promotion ${p.id}`, p.id);
-      message = `Promotion ${p.id} archived (demo)`;
+      message = syncedWithBackend ? `Promotion ${p.id} archived · synced with backend` : `Promotion ${p.id} archived (demo)`;
     } else if (mode === "edit") {
       if (str(payload["name"])) p.name = str(payload["name"]);
       if (str(payload["title"])) p.title = str(payload["title"]);
