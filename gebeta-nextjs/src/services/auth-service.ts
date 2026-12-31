@@ -133,17 +133,23 @@ export async function verifyAccount(email: string, code: string, _remember = fal
   };
 }
 
-export async function updateProfile(userId: string, name: string, phone: string): Promise<Account> {
-  let updated: Account | undefined;
-  updateAppData((data) => {
-    const account = data.accounts.find((item) => item.id === userId);
-    if (!account) throw new Error("Your account could not be found. Sign in again or contact support.");
-    account.name = name.trim();
-    account.phone = phone.trim();
-    updated = { ...account, roles: [...account.roles] };
+export async function updateProfile(_userId: string, name: string, phone: string): Promise<Account> {
+  const res = await apiRequest<{
+    user: {
+      id: string;
+      email: string;
+      phone: string | null;
+      name: string;
+      verified: boolean;
+      status: string;
+      roles: string[];
+      createdAt: string;
+    };
+  }>("/customer/profile", {
+    method: "PATCH",
+    body: JSON.stringify({ name: name.trim(), phone: phone.trim() || null }),
   });
-  if (!updated) throw new Error("Your profile could not be saved.");
-  return updated;
+  return mapApiUserToAccount(res.user);
 }
 
 export async function requestRecovery(target: string): Promise<{ email: string; maskedTarget: string }> {

@@ -120,6 +120,18 @@ class GebetaApiService {
     return (data['transactions'] as List<dynamic>?) ?? const [];
   }
 
+  Future<Map<String, dynamic>> updateCustomerProfile({
+    String? name,
+    String? phone,
+  }) =>
+      client.post(
+        '/customer/profile',
+        body: {
+          'name': ?name?.trim(),
+          'phone': ?phone?.trim(),
+        },
+      );
+
   Future<Map<String, dynamic>> forgotPassword(String email) => client.post(
         '/auth/forgot-password',
         auth: false,
