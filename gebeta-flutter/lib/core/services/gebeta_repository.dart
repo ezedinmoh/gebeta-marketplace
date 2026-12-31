@@ -194,6 +194,77 @@ class GebetaRepository {
   Future<List<dynamic>> fetchApprovedShopReviewsFromApi(String businessId) =>
       api.listApprovedReviews(targetType: 'business', targetId: businessId);
 
+  /// Requests a server-authoritative checkout quote via `POST /api/v1/checkout/quote`.
+  Future<Map<String, dynamic>> quoteCheckoutWithApi({
+    required String zone,
+    required List<Map<String, dynamic>> items,
+    String? promoCode,
+  }) =>
+      api.quoteCheckout(zone: zone, items: items, promoCode: promoCode);
+
+  /// Places an idempotent order via `POST /api/v1/orders`.
+  Future<Map<String, dynamic>> placeOrderWithApi({
+    required String requestId,
+    required String address,
+    required String zone,
+    required String paymentMethod,
+    required List<Map<String, dynamic>> items,
+    String? promoCode,
+  }) =>
+      api.placeOrder(
+        requestId: requestId,
+        address: address,
+        zone: zone,
+        paymentMethod: paymentMethod,
+        items: items,
+        promoCode: promoCode,
+      );
+
+  /// Fetches order/checkout detail via `GET /api/v1/orders/{id}`.
+  Future<Map<String, dynamic>> getOrderFromApi(String orderOrCheckoutId) =>
+      api.getOrder(orderOrCheckoutId);
+
+  /// Cancels an order/checkout via `POST /api/v1/orders/{id}/cancel`.
+  Future<Map<String, dynamic>> cancelOrderWithApi({
+    required String orderOrCheckoutId,
+    required String reason,
+  }) =>
+      api.cancelOrder(orderOrCheckoutId: orderOrCheckoutId, reason: reason);
+
+  /// Tracks progress-only status via `GET /api/v1/track?code=...`.
+  Future<Map<String, dynamic>> trackOrderFromApi(String code) =>
+      api.trackOrder(code);
+
+  /// Submits a payment receipt via `POST /api/v1/payments/receipt`.
+  Future<Map<String, dynamic>> submitReceiptWithApi({
+    required String paymentId,
+    required String receiptBase64,
+    required String mimeType,
+    String? provider,
+    String? reference,
+  }) =>
+      api.submitReceipt(
+        paymentId: paymentId,
+        receiptBase64: receiptBase64,
+        mimeType: mimeType,
+        provider: provider,
+        reference: reference,
+      );
+
+  /// Requests a refund via `POST /api/v1/payments/refund`.
+  Future<Map<String, dynamic>> requestRefundWithApi({
+    required String orderId,
+    String? paymentId,
+    required int amount,
+    required String reason,
+  }) =>
+      api.requestRefund(
+        orderId: orderId,
+        paymentId: paymentId,
+        amount: amount,
+        reason: reason,
+      );
+
   AppData createSeedData() {
     return AppData(
       version: 2,
