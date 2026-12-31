@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +26,15 @@ class _ShopsScreenState extends State<ShopsScreen> {
   String _category = 'all';
 
   static const _cats = ['all', 'Ethiopian', 'Burgers', 'Pizza', 'Coffee', 'Juices', 'Desserts'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<GebetaCatalogState>().syncFromApi().catchError((_) {}));
+    });
+  }
 
   @override
   void dispose() {
