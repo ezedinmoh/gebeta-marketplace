@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/services/gebeta_repository.dart';
+import '../../core/storage/app_storage.dart';
 import '../../core/state/gebeta_state.dart';
 import '../../core/theme/gebeta_theme.dart';
 import '../../core/theme/gebeta_tokens.dart';
@@ -682,15 +683,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Resend
       _msg = null;
     });
     try {
-      GebetaRepository.instance.requestRecovery(target);
+      final normalized = target.trim().toLowerCase();
+      await GebetaRepository.instance.api.forgotPassword(normalized);
+      AppStorage.instance.writeJson(
+        AppConfig.storageRecoveryKey,
+        {'email': normalized, 'verified': false},
+        session: true,
+      );
+      if (!mounted) return;
       startResendCountdown();
       setState(() {
         _busy = false;
         _codeStep = true;
-        _msg = 'Account recovery is ready. Enter the six-digit code to continue.';
+        _msg = 'If an eligible account exists, a six-digit reset code has been sent.';
         _isError = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _msg = e.toString().replaceFirst('Exception: ', '');
@@ -709,7 +718,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Resend
     }
     setState(() => _busy = true);
     try {
-      GebetaRepository.instance.verifyRecovery(_code);
+      final challenge = AppStorage.instance.readJson(AppConfig.storageRecoveryKey, session: true);
+      if (challenge is! Map || challenge['email'] is! String) {
+        throw Exception('Start recovery with your account email first.');
+      }
+      AppStorage.instance.writeJson(
+        AppConfig.storageRecoveryKey,
+        {'email': challenge['email'], 'code': _code.trim(), 'verified': true},
+        session: true,
+      );
+      if (!mounted) return;
       context.go('/reset-password');
     } catch (e) {
       setState(() {
@@ -947,7 +965,18 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     }
     setState(() => _busy = true);
     try {
-      GebetaRepository.instance.resetPassword(_password.text);
+      final challenge = AppStorage.instance.readJson(AppConfig.storageRecoveryKey, session: true);
+      if (challenge is! Map || challenge['email'] is! String || challenge['code'] is! String) {
+        throw Exception('Verify the recovery code before choosing a password.');
+      }
+      await GebetaRepository.instance.api.resetPassword(
+        email: challenge['email'] as String,
+        code: challenge['code'] as String,
+        newPassword: _password.text,
+      );
+      AppStorage.instance.remove(AppConfig.storageRecoveryKey, session: true);
+      await GebetaRepository.instance.signOutWithApi();
+      if (!mounted) return;
       context.read<GebetaAccountState>().refresh();
       setState(() {
         _busy = false;
@@ -956,6 +985,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         _isError = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _msg = e.toString().replaceFirst('Exception: ', '');
