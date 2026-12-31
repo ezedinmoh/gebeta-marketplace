@@ -531,7 +531,7 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final acc = context.read<GebetaAccountState>();
     final ordersState = context.read<GebetaOrdersState>();
     setState(() {
@@ -568,12 +568,17 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
         setState(() => _msg = 'Your phone number is saved.');
       } else if (widget.kind == 'password') {
         if (acc.isSignedIn) {
-          GebetaRepository.instance.changePassword(
-            acc.account!.id,
-            _currPwCtrl.text,
-            _newPwCtrl.text,
-            _confPwCtrl.text,
+          if (_newPwCtrl.text.length < 8) {
+            throw Exception('Use at least 8 characters for your password.');
+          }
+          if (_newPwCtrl.text != _confPwCtrl.text) {
+            throw Exception('The two passwords do not match.');
+          }
+          await GebetaRepository.instance.api.changePassword(
+            currentPassword: _currPwCtrl.text,
+            newPassword: _newPwCtrl.text,
           );
+          if (!mounted) return;
           acc.refresh();
           setState(() => _msg = 'Your password is changed.');
         } else {
