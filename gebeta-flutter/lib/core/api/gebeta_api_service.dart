@@ -112,6 +112,9 @@ class GebetaApiService {
 
   Future<Map<String, dynamic>> me() => client.get('/auth/me');
 
+  Future<Map<String, dynamic>> getCustomerSummary() =>
+      client.get('/customer/summary');
+
   Future<Map<String, dynamic>> forgotPassword(String email) => client.post(
         '/auth/forgot-password',
         auth: false,
