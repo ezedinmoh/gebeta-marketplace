@@ -151,6 +151,19 @@ export async function handleCatalogCommand(account: Account, role: Role, c: Comm
         }
       }
     }
+  } else if ((mode === "archive" || mode === "restore" || mode === "publish") && c.id) {
+    const target = findProduct(snapshot, c.id);
+    if (target && !isDemoProduct(target)) {
+      const nextAvailable = mode === "archive" ? false : true;
+      await gebetaApi.catalog.updateProduct(target.id, { available: nextAvailable });
+      syncedWithBackend = true;
+    }
+  } else if ((mode === "delete" || c.action === "delete") && c.id) {
+    const target = findProduct(snapshot, c.id);
+    if (target && !isDemoProduct(target)) {
+      await gebetaApi.catalog.deleteProduct(target.id);
+      syncedWithBackend = true;
+    }
   }
 
   let message = "Catalog updated locally (demo)";

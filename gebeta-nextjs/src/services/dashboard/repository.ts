@@ -9,6 +9,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@/lib/navigation";
 import { gebetaApi, type ApiCheckout, type ApiSellerOrder } from "@/lib/gebeta-api";
 import { sellerOrderToUi } from "../api-adapters";
+import { apiBusinessToVendor, apiProductToUi } from "../marketplace-service";
+import type { Product, Vendor } from "@/lib/catalog";
 export async function authorized(resource: Resource, action: Action = "view") {
   const account = await getCurrentAccount();
   const role = staffRole(account?.roles ?? []);
@@ -173,13 +175,34 @@ export async function readDashboard(resource: Resource) {
       );
     });
 
-  // Overlay real API orders and payments so the dashboard shows live data.
+  // Overlay real API orders, payments, vendors, and products so the dashboard shows live data.
   const apiOrders: Order[] = [];
+  const apiVendors: Vendor[] = [];
+  const apiProducts: Product[] = [];
   const apiPayments: Array<{
     id: string; orderId: string; shopId: string; amount: number;
     method: string; status: string; date: string; demo: boolean;
     providerRef?: string;
   }> = [];
+  try {
+    const [vendorsRes, productsRes] = await Promise.all([
+      gebetaApi.catalog.listVendors(),
+      gebetaApi.catalog.listProducts(),
+    ]);
+    const liveVendors = vendorsRes.vendors.map(apiBusinessToVendor);
+    const liveProducts = productsRes.products.map((p) => apiProductToUi(p, p.businessId));
+    if (role === "seller") {
+      const owned = liveVendors.filter((v) => v.ownerId === account.id);
+      const ownedIds = new Set(owned.map((v) => v.id));
+      apiVendors.push(...owned);
+      apiProducts.push(...liveProducts.filter((p) => ownedIds.has(p.vendorId)));
+    } else if (role !== "delivery") {
+      apiVendors.push(...liveVendors);
+      apiProducts.push(...liveProducts);
+    }
+  } catch {
+    // Fall back to localStorage catalog only if API is unreachable.
+  }
   try {
     if (role === "super_admin" || role === "manager") {
       const result = await gebetaApi.admin.listCheckouts();
@@ -224,10 +247,22 @@ export async function readDashboard(resource: Resource) {
     ...apiPayments,
     ...scopedBase.payments.filter((p) => !existingPaymentIds.has(p.id)),
   ];
+  const existingVendorIds = new Set(apiVendors.map((v) => v.id));
+  const mergedVendors = [
+    ...apiVendors,
+    ...scopedBase.vendors.filter((v) => !existingVendorIds.has(v.id)),
+  ];
+  const existingProductIds = new Set(apiProducts.map((p) => p.id));
+  const mergedProducts = [
+    ...apiProducts,
+    ...scopedBase.products.filter((p) => !existingProductIds.has(p.id)),
+  ];
 
   return {
     account: { id: account.id, name: account.name, email: account.email, phone: account.phone },
     ...scopedBase,
+    vendors: mergedVendors,
+    products: mergedProducts,
     orders: mergedOrders,
     payments: mergedPayments,
   };

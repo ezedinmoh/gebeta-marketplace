@@ -6,6 +6,21 @@ import { gebetaApi, type ApiProduct, type ApiBusiness } from "@/lib/gebeta-api";
 import { ApiClientError } from "@/lib/api-client";
 
 export async function getMarketplace(): Promise<{ products: Product[]; vendors: Vendor[] }> {
+  try {
+    const [vendorsRes, productsRes] = await Promise.all([
+      gebetaApi.catalog.listVendors(),
+      gebetaApi.catalog.listProducts(),
+    ]);
+    const vendors = vendorsRes.vendors.map(apiBusinessToVendor);
+    const products = productsRes.products
+      .map((p) => apiProductToUi(p, p.businessId))
+      .filter((product) => product.available !== false);
+    if (vendors.length > 0 || products.length > 0) {
+      return { products, vendors };
+    }
+  } catch {
+    // Fall back to local cache only when the backend API is unreachable.
+  }
   const data = getAppData();
   return {
     products: data.products.filter((product) => product.available !== false),
@@ -14,7 +29,7 @@ export async function getMarketplace(): Promise<{ products: Product[]; vendors: 
 }
 
 /** Map an API business to the UI Vendor type (minimal fields needed by operations-page). */
-function apiBusinessToVendor(b: ApiBusiness): Vendor {
+export function apiBusinessToVendor(b: ApiBusiness): Vendor {
   return {
     id: b.id,
     name: b.name,
@@ -36,7 +51,7 @@ function apiBusinessToVendor(b: ApiBusiness): Vendor {
 }
 
 /** Map an API product to the UI Product type. */
-function apiProductToUi(p: ApiProduct, businessId: string): Product {
+export function apiProductToUi(p: ApiProduct, businessId: string): Product {
   let sizePrices: Product["sizePrices"] | undefined;
   if (p.sizePrices) {
     try { sizePrices = JSON.parse(p.sizePrices) as Product["sizePrices"]; } catch { /* ignore */ }
