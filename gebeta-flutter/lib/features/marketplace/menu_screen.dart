@@ -47,6 +47,15 @@ class _MenuScreenState extends State<MenuScreen> {
   Timer? _timer;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(context.read<GebetaCatalogState>().syncFromApi().catchError((_) {}));
+    });
+  }
+
+  @override
   void dispose() {
     _searchCtrl.dispose();
     _timer?.cancel();
