@@ -345,8 +345,9 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
             GebetaOutlineButton(
               label: 'Sign out',
-              onPressed: () {
-                acc.signOut();
+              onPressed: () async {
+                await acc.signOutWithApi();
+                if (!context.mounted) return;
                 context.go('/profile');
               },
             ),
@@ -456,9 +457,10 @@ class ProfileManageScreen extends StatelessWidget {
         GebetaOutlineButton(
           label: account.isSignedIn ? 'Log Out' : 'Sign in',
           icon: const Icon(LucideIcons.logOut, size: 19, color: GebetaColors.plum),
-          onPressed: () {
+          onPressed: () async {
             if (account.isSignedIn) {
-              account.signOut();
+              await account.signOutWithApi();
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('You are signed out.')),
               );
