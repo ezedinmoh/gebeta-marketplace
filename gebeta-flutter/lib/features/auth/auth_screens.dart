@@ -538,12 +538,37 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
           text: 'Need the code again?',
           action: 'Resend code${resendSeconds > 0 ? ' (${resendSeconds}s)' : ''}',
           disabled: resendSeconds > 0 || _busy,
-          onPressed: () {
-            startResendCountdown();
+          onPressed: () async {
+            final email = _email.text.trim();
+            final err = validateEmail(email);
+            if (err != null) {
+              setState(() {
+                _msg = err;
+                _isError = true;
+              });
+              return;
+            }
             setState(() {
-              _msg = 'Your verification code is ready. Enter it above to continue.';
-              _isError = false;
+              _busy = true;
+              _msg = null;
             });
+            try {
+              await GebetaRepository.instance.api.resendVerification(email);
+              if (!mounted) return;
+              startResendCountdown();
+              setState(() {
+                _busy = false;
+                _msg = 'If an unverified account exists, a new verification code has been sent.';
+                _isError = false;
+              });
+            } catch (e) {
+              if (!mounted) return;
+              setState(() {
+                _busy = false;
+                _msg = e.toString().replaceFirst('Exception: ', '');
+                _isError = true;
+              });
+            }
           },
         ),
       ],
