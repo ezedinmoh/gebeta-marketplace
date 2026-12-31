@@ -26,7 +26,7 @@ import {
   markOnboardingComplete,
   verificationCodeSchema,
 } from "@/lib/customer-auth";
-import { login, registerAccount, verifyAccount } from "@/services/auth-service";
+import { login, registerAccount, resendVerificationCode, verifyAccount } from "@/services/auth-service";
 import { CodeEntry, useResendCountdown } from "./auth-code-entry";
 import { WorkspaceLoginOptions } from "./auth-workspace-logins";
 
@@ -503,10 +503,24 @@ export function VerifyEmailPage() {
     }
   }
 
-  function resend() {
+  async function resend() {
     if (seconds > 0 || busy) return;
-    restart();
-    setMessage({ text: "Your verification code is ready. Enter it above to continue." });
+    const validEmail = emailSchema.safeParse(emailAddress.trim());
+    if (!validEmail.success) {
+      setMessage({ text: "Enter your account email before requesting a new code.", error: true });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      await resendVerificationCode(validEmail.data);
+      restart();
+      setMessage({ text: "If an unverified account exists, a new verification code has been sent." });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Could not resend verification code.", error: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
