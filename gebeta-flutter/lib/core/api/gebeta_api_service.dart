@@ -128,6 +128,18 @@ class GebetaApiService {
     return (data['vendors'] as List<dynamic>?) ?? const [];
   }
 
+  Future<Map<String, dynamic>> applySeller({
+    required String businessName,
+    String? description,
+  }) =>
+      client.post(
+        '/vendors/apply',
+        body: {
+          'businessName': businessName.trim(),
+          if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+        },
+      );
+
   Future<List<dynamic>> listProducts({
     String? businessId,
     String? categoryId,

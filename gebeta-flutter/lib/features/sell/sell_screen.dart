@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -62,6 +64,14 @@ class _SellScreenState extends State<SellScreen> {
         phone: _phone.text,
         type: _type,
         location: _location.text,
+      );
+      unawaited(
+        GebetaRepository.instance.api
+            .applySeller(
+              businessName: _business.text,
+              description: '$_type • ${_location.text} • ${_contact.text}',
+            )
+            .catchError((_) => <String, dynamic>{}),
       );
       HapticFeedback.mediumImpact();
       setState(() {
