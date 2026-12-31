@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Gebeta Marketplace API
-  version: 1.1.0
-  description: Shared backend API for the Gebeta Next.js website and Flutter customer mobile app (49 live /api/v1/* routes).
+  version: 1.2.0
+  description: Shared backend API for the Gebeta Next.js website and Flutter customer mobile app (51 live /api/v1/* routes).
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development / web server
@@ -112,6 +112,12 @@ paths:
     post: { summary: Update promotion, security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Promotion updated } } }
   /promotions/redeem:
     post: { summary: Validate and atomically redeem promotion code, security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "201": { description: Promotion redeemed } } }
+  /campaigns:
+    get: { summary: List active scheduled campaigns, responses: { "200": { description: Campaign list } } }
+    post: { summary: Create campaign (super_admin/manager), security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "201": { description: Campaign created } } }
+  /banners:
+    get: { summary: List active banners (optional ?placement=), responses: { "200": { description: Banner list } } }
+    post: { summary: Create banner (super_admin/manager), security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "201": { description: Banner created } } }
 
   # Support & Notifications
   /support/tickets:
