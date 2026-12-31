@@ -1,4 +1,5 @@
 import { orderNumber } from "@/lib/order-status";
+import { gebetaApi } from "@/lib/gebeta-api";
 import { createId } from "../storage";
 import { updateAppData } from "../app-store";
 import type { Account, Order, OrderStatus } from "../types";
@@ -12,13 +13,14 @@ import { canOwnerTransitionOrder } from "./business-order-rules";
  *  - Permitted business-side transitions only: placed -> accepted|cancelled, accepted -> ready|cancelled.
  *  - Blocks rider dispatch, picked_up, delivered, refund approval, and editing completed/cancelled orders.
  *  - Requires a reason when rejecting or cancelling an order and records audit history.
+ *  - Syncs non-demo orders with the shared backend via /api/v1/orders/:id/status before mirroring locally.
  */
-export function handleBusinessOrderCommand(
+export async function handleBusinessOrderCommand(
   account: Account,
   shopIds: Set<string>,
   order: Order,
   c: Command,
-): { message: string } {
+): Promise<{ message: string }> {
   if (!shopIds.has(order.shop_id)) {
     throw new Error("You can only manage your own business orders.");
   }
@@ -59,6 +61,16 @@ export function handleBusinessOrderCommand(
   const explanation = typeof c.payload?.["explanation"] === "string" ? c.payload["explanation"].trim() : "";
   if (nextStatus === "cancelled" && reason.length < 3) {
     throw new Error("Provide a reason before rejecting or cancelling this order.");
+  }
+
+  let syncedWithBackend = false;
+  if (!order.demo) {
+    await gebetaApi.orders.transitionStatus(order.id, {
+      status: nextStatus,
+      ...(reason ? { reason } : {}),
+      ...(explanation ? { note: explanation } : {}),
+    });
+    syncedWithBackend = true;
   }
 
   let message = "Order updated";
@@ -107,7 +119,7 @@ export function handleBusinessOrderCommand(
       date: now,
       demo: Boolean(target.demo),
     });
-    message = `${label} (demo)`;
+    message = syncedWithBackend ? label : `${label} (demo)`;
   });
   return { message };
 }

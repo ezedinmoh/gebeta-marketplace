@@ -173,6 +173,33 @@ export type ApiPromotion = {
   createdAt: string;
 };
 
+export type ApiCampaign = {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  audience: "all" | "customers" | "new_customers";
+  status: "draft" | "active" | "paused" | "ended";
+  startsAt: string | null;
+  endsAt: string | null;
+  sortOrder: number;
+  createdAt: string;
+};
+
+export type ApiBanner = {
+  id: string;
+  campaignId: string | null;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  ctaLabel: string | null;
+  ctaHref: string | null;
+  placement: "home_hero" | "home_strip" | "deals";
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+};
+
 export type ApiFeeConfig = {
   id: string;
   key: string;
@@ -444,6 +471,42 @@ export const gebetaApi = {
       }),
     redeem: (input: { code: string; subtotal: number; orderId?: string }) =>
       apiRequest<{ promo: ApiPromotion; redemption: unknown; discount: number }>("/promotions/redeem", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+  },
+  campaigns: {
+    list: () => apiRequest<{ campaigns: ApiCampaign[] }>("/campaigns"),
+    create: (input: {
+      slug: string;
+      title: string;
+      subtitle?: string | null;
+      audience?: "all" | "customers" | "new_customers";
+      status?: "draft" | "active" | "paused" | "ended";
+      startsAt?: string | null;
+      endsAt?: string | null;
+      sortOrder?: number;
+    }) =>
+      apiRequest<{ campaign: ApiCampaign }>("/campaigns", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+  },
+  banners: {
+    list: (placement?: "home_hero" | "home_strip" | "deals") =>
+      apiRequest<{ banners: ApiBanner[] }>(`/banners${placement ? `?placement=${encodeURIComponent(placement)}` : ""}`),
+    create: (input: {
+      campaignId?: string | null;
+      title: string;
+      subtitle?: string | null;
+      imageUrl?: string | null;
+      ctaLabel?: string | null;
+      ctaHref?: string | null;
+      placement?: "home_hero" | "home_strip" | "deals";
+      active?: boolean;
+      sortOrder?: number;
+    }) =>
+      apiRequest<{ banner: ApiBanner }>("/banners", {
         method: "POST",
         body: JSON.stringify(input),
       }),

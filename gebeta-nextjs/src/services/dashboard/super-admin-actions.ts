@@ -1,5 +1,6 @@
 import { createId } from "../storage";
 import { getAppData, updateAppData } from "../app-store";
+import { gebetaApi } from "@/lib/gebeta-api";
 import { authorized } from "./repository";
 import type { Command } from "./actions";
 import { handleReviewSubcommand } from "./review-actions";
@@ -15,6 +16,27 @@ export async function executeSuperAdmin(c: Command) {
   const data = getAppData();
   const state = data.superAdmin;
   if (!state) throw new Error("The super admin demo workspace is unavailable.");
+  let syncedWithBackend = false;
+  if (c.resource === "reviews" && c.id) {
+    const targetReview = state.reviews.find((item) => item.id === c.id);
+    const mode = c.value ?? "restore";
+    const apiStatus =
+      mode === "approve" || mode === "restore"
+        ? "approved"
+        : mode === "hide"
+          ? "hidden"
+          : mode === "remove" || mode === "reject"
+            ? "removed"
+            : null;
+    if (targetReview && !targetReview.demo && apiStatus) {
+      const reason = text(c.message ?? c.payload?.["reason"]).trim();
+      if ((mode === "hide" || mode === "reject" || mode === "remove") && !reason) {
+        throw new Error(`A reason is required to ${mode} a review.`);
+      }
+      await gebetaApi.admin.moderateReview({ reviewId: targetReview.id, status: apiStatus });
+      syncedWithBackend = true;
+    }
+  }
   let message = "Demo changes saved locally";
   updateAppData((d) => {
     const s = d.superAdmin;
@@ -46,6 +68,9 @@ export async function executeSuperAdmin(c: Command) {
       }
     } else if (c.resource === "reviews") {
       message = handleReviewSubcommand(d, account, c);
+      if (syncedWithBackend) {
+        message = message.replace(/\s*\(demo\)$/i, "").replace(/\s+locally/i, "") + " · synced with backend";
+      }
     } else if (c.resource === "riders") {
       message = handleRiderSubcommand(d, account, c);
     } else if (c.resource === "payouts") {
