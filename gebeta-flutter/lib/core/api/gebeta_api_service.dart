@@ -144,7 +144,37 @@ class GebetaApiService {
 
   // --- Orders & Tracking ---
 
+  Future<Map<String, dynamic>> quoteCheckout({
+    required String zone,
+    required List<Map<String, dynamic>> items,
+    String? promoCode,
+  }) =>
+      client.post(
+        '/checkout/quote',
+        auth: false,
+        body: {
+          'zone': zone.trim(),
+          'items': items,
+          if (promoCode != null && promoCode.trim().isNotEmpty) 'promoCode': promoCode.trim(),
+        },
+      );
+
   Future<Map<String, dynamic>> listMyOrders() => client.get('/orders');
+
+  Future<Map<String, dynamic>> getOrder(String orderOrCheckoutId) =>
+      client.get('/orders/${Uri.encodeComponent(orderOrCheckoutId)}');
+
+  Future<Map<String, dynamic>> cancelOrder({
+    required String orderOrCheckoutId,
+    required String reason,
+  }) =>
+      client.post(
+        '/orders/${Uri.encodeComponent(orderOrCheckoutId)}/cancel',
+        body: {'reason': reason.trim()},
+      );
+
+  Future<Map<String, dynamic>> trackOrder(String code) =>
+      client.get('/track?code=${Uri.encodeQueryComponent(code.trim())}', auth: false);
 
   Future<Map<String, dynamic>> placeOrder({
     required String requestId,
@@ -164,6 +194,45 @@ class GebetaApiService {
           'paymentMethod': paymentMethod,
           'items': items,
           if (promoCode != null && promoCode.trim().isNotEmpty) 'promoCode': promoCode.trim(),
+        },
+      );
+
+  // --- Payments & Refunds ---
+
+  Future<Map<String, dynamic>> getPayment(String paymentId) =>
+      client.get('/payments/${Uri.encodeComponent(paymentId)}');
+
+  Future<Map<String, dynamic>> submitReceipt({
+    required String paymentId,
+    required String receiptBase64,
+    required String mimeType,
+    String? provider,
+    String? reference,
+  }) =>
+      client.post(
+        '/payments/receipt',
+        body: {
+          'paymentId': paymentId,
+          'receipt': receiptBase64,
+          'mimeType': mimeType,
+          if (provider != null && provider.trim().isNotEmpty) 'provider': provider.trim(),
+          if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
+        },
+      );
+
+  Future<Map<String, dynamic>> requestRefund({
+    required String orderId,
+    String? paymentId,
+    required int amount,
+    required String reason,
+  }) =>
+      client.post(
+        '/payments/refund',
+        body: {
+          'orderId': orderId,
+          'paymentId': ?paymentId,
+          'amount': amount,
+          'reason': reason.trim(),
         },
       );
 

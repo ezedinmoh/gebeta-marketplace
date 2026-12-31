@@ -104,4 +104,41 @@ void main() {
 
     expect(await api.unreadNotificationCount(), 3);
   });
+
+  test('quoteCheckout, trackOrder, cancelOrder, submitReceipt, and requestRefund hit shared /api/v1 routes', () async {
+    final store = MemoryTokenStore();
+    await store.saveTokens(accessToken: 'acc', refreshToken: 'ref');
+    final hitPaths = <String>[];
+
+    final client = GebetaApiClient(
+      tokenStore: store,
+      baseUrl: 'http://localhost:3000/api/v1',
+      httpClient: MockClient((request) async {
+        hitPaths.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+        return http.Response(jsonEncode({'data': {'ok': true}, 'requestId': 'r'}), 200);
+      }),
+    );
+
+    final api = GebetaApiService(client: client, tokenStore: store);
+    await api.quoteCheckout(zone: 'Bole', items: [{'productId': 'p1', 'quantity': 1}]);
+    await api.trackOrder('GBT-123');
+    await api.cancelOrder(orderOrCheckoutId: 'co-1', reason: 'Changed mind');
+    await api.getPayment('pay-1');
+    await api.submitReceipt(
+      paymentId: 'pay-1',
+      receiptBase64: 'ZmFrZQ==',
+      mimeType: 'image/png',
+      provider: 'telebirr',
+    );
+    await api.requestRefund(orderId: 'ord-1', paymentId: 'pay-1', amount: 150, reason: 'Late');
+
+    expect(hitPaths, [
+      'POST /api/v1/checkout/quote',
+      'GET /api/v1/track?code=GBT-123',
+      'POST /api/v1/orders/co-1/cancel',
+      'GET /api/v1/payments/pay-1',
+      'POST /api/v1/payments/receipt',
+      'POST /api/v1/payments/refund',
+    ]);
+  });
 }
