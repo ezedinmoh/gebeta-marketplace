@@ -11,6 +11,7 @@ import '../data/demo_seed.dart';
 import '../data/placeholder_data.dart';
 import '../models/models.dart';
 import '../storage/app_storage.dart';
+import '../storage/secure_token_store.dart';
 import '../storage/token_store.dart';
 import '../utils/commerce.dart';
 import '../utils/gebeta_images.dart';
@@ -21,7 +22,7 @@ class GebetaRepository {
   GebetaRepository._();
   static final GebetaRepository instance = GebetaRepository._();
 
-  final TokenStore tokenStore = MemoryTokenStore();
+  final TokenStore tokenStore = SecureTokenStore();
   late final GebetaApiClient apiClient = GebetaApiClient(tokenStore: tokenStore);
   late final GebetaApiService api = GebetaApiService(
     client: apiClient,
