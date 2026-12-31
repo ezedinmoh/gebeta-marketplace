@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Gebeta Marketplace API
-  version: 1.2.0
-  description: Shared backend API for the Gebeta Next.js website and Flutter customer mobile app (51 live /api/v1/* routes).
+  version: 1.3.0
+  description: Shared backend API for the Gebeta Next.js website and Flutter customer mobile app (55 live /api/v1/* routes).
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development / web server
@@ -44,6 +44,17 @@ paths:
     post: { summary: Reset password with OTP and revoke existing sessions, responses: { "200": { description: Password reset } } }
   /auth/change-password:
     post: { summary: Change password for authenticated user, security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Password changed } } }
+  /auth/google:
+    post: { summary: Sign in/up with verified Google ID token (fails closed 503 if GOOGLE_CLIENT_IDS unset), responses: { "200": { description: Authenticated } } }
+
+  # Customer Read Models & Profile
+  /customer/summary:
+    get: { summary: Server-authoritative customer dashboard summary (orders, net spend, notifications, reviews, tickets), security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Summary returned } } }
+  /customer/transactions:
+    get: { summary: Unified chronological customer payment + refund history, security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Transactions returned } } }
+  /customer/profile:
+    patch: { summary: Update authenticated customer name and/or phone, security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Profile updated } } }
+    post: { summary: Update authenticated customer name and/or phone (Flutter alias), security: [{ bearerAuth: [] }, { cookieAuth: [] }], responses: { "200": { description: Profile updated } } }
 
   # Catalog & Vendors
   /vendors:
