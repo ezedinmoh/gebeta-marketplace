@@ -115,6 +115,11 @@ class GebetaApiService {
   Future<Map<String, dynamic>> getCustomerSummary() =>
       client.get('/customer/summary');
 
+  Future<List<dynamic>> listCustomerTransactions({int limit = 50}) async {
+    final data = await client.get('/customer/transactions?limit=$limit');
+    return (data['transactions'] as List<dynamic>?) ?? const [];
+  }
+
   Future<Map<String, dynamic>> forgotPassword(String email) => client.post(
         '/auth/forgot-password',
         auth: false,
