@@ -7,6 +7,7 @@ import { Link, useNavigate } from "@/lib/navigation";
 import { ProfileShell, useProfileData } from "./profile-shell";
 import { changePassword, updatePhone, updateProfile, updateCover, updatePreferences, defaultProfilePreferences, exportAccountData, deleteAccount } from "@/services/auth-service";
 import { normalizedEthiopianPhone, passwordStrength } from "@/lib/profile";
+import { gebetaApi, type ApiNotification } from "@/lib/gebeta-api";
 import type { ProfilePreferences } from "@/services/types";
 import { Switch } from "./ui/switch";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "./ui/alert-dialog";
@@ -22,6 +23,72 @@ async function readProfileImage(file: File) {
   const image = await createImageBitmap(file); const scale = Math.min(1,1000 / Math.max(image.width,image.height)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1,Math.round(image.width*scale)); canvas.height = Math.max(1,Math.round(image.height*scale));
   const ctx = canvas.getContext('2d'); if (!ctx) { image.close(); throw new Error('We could not open this image.'); } ctx.drawImage(image,0,0,canvas.width,canvas.height); image.close(); return canvas.toDataURL('image/webp',.82);
 }
+function NotificationInbox({ signedIn }: { signedIn: boolean }) {
+  const [items, setItems] = useState<ApiNotification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    if (!signedIn) return;
+    setLoading(true);
+    try {
+      const res = await gebetaApi.notifications.list(20);
+      setItems(res.notifications);
+      setUnread(res.unreadCount);
+    } catch {
+      // Keep UI quiet when offline or unauthenticated.
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, [signedIn]);
+
+  if (!signedIn) return null;
+
+  return (
+    <div style={{ marginTop: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+        <h3>Inbox {unread > 0 ? `(${unread} unread)` : ""}</h3>
+        {unread > 0 && (
+          <button
+            type="button"
+            className="ot-outline"
+            onClick={() => void gebetaApi.notifications.readAll().then(() => load())}
+          >
+            Mark all read
+          </button>
+        )}
+      </div>
+      {loading && <p className="profile-note">Loading notifications…</p>}
+      {!loading && items.length === 0 && <p className="profile-note">No notifications yet.</p>}
+      {items.map((n) => (
+        <div
+          key={n.id}
+          className="profile-toggle"
+          style={{ alignItems: "flex-start", gap: 12, opacity: n.read ? 0.7 : 1 }}
+        >
+          <div>
+            <strong>{n.title}</strong>
+            <p className="profile-note" style={{ margin: 0 }}>{n.body}</p>
+          </div>
+          {!n.read && (
+            <button
+              type="button"
+              className="ot-outline"
+              onClick={() => void gebetaApi.notifications.markRead(n.id).then(() => load())}
+            >
+              Mark read
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ProfileSetting({kind}:{kind:SettingKind}) {
   const {account,profile} = useProfileData(); const qc=useQueryClient(); const navigate=useNavigate();
   const [name,setName]=useState(''); const [phone,setPhone]=useState(''); const [code,setCode]=useState(''); const [confirming,setConfirming]=useState(false);
@@ -59,7 +126,7 @@ export function ProfileSetting({kind}:{kind:SettingKind}) {
   {kind==='cover'&&<><div className="profile-image-preview"><img src={cover} alt="Selected profile cover" width={720} height={260}/><img src={avatar} alt="Selected portrait" width={96} height={96}/></div><h2>Make it yours</h2><div className="profile-cover-presets">{[profileCover,'/assets/hero-market.webp','/assets/offer-juice-trio-banner.webp'].map(src=><button type="button" key={src} aria-label={`Choose ${src.split('/').pop()} cover`} aria-pressed={cover===src} onClick={()=>setCover(src)}><img src={src} alt="" width={140} height={72}/></button>)}</div><label>Upload cover<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void upload(e.target.files?.[0],'cover')}/></label><label>Upload profile photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void upload(e.target.files?.[0],'avatar')}/></label></>}
   {(['name','phone','password','cover'] as string[]).includes(kind)&&<button className="ot-primary" disabled={busy}>{busy?'Saving…':kind==='phone'&&!confirming?'Continue':'Save Changes'}</button>}
   </form>
-  {kind==='notifications'&&<><h2>Choose what you hear from us</h2><p>Your choices are saved on your local account. Email and SMS delivery need a connected provider.</p>{([['orderUpdates','Order updates'],['offers','Offers & promotions'],['newStores','New stores'],['email','Email notifications'],['sms','SMS notifications']] as const).map(([key,label])=><div className="profile-toggle" key={key}><label htmlFor={key}>{label}</label><Switch id={key} checked={prefs[key]} onCheckedChange={value=>toggle(key,value)} disabled={busy}/></div>)}</>}
+  {kind==='notifications'&&<><h2>Choose what you hear from us</h2><p>Your choices are saved on your account. Email and SMS delivery need a connected provider.</p>{([['orderUpdates','Order updates'],['offers','Offers & promotions'],['newStores','New stores'],['email','Email notifications'],['sms','SMS notifications']] as const).map(([key,label])=><div className="profile-toggle" key={key}><label htmlFor={key}>{label}</label><Switch id={key} checked={prefs[key]} onCheckedChange={value=>toggle(key,value)} disabled={busy}/></div>)}<NotificationInbox signedIn={Boolean(account.user)}/></>}
   {kind==='privacy'&&<><h2>Your information, your choice</h2><div className="profile-toggle"><label htmlFor="showPhone">Show phone to riders</label><Switch id="showPhone" checked={prefs.showPhone} onCheckedChange={value=>toggle('showPhone',value)} disabled={busy}/></div><button className="ot-outline" onClick={()=>setMessage('This version supports a local session only. Cross-device sign-out is not connected.')}>Sign out other devices</button><button className="ot-outline" onClick={()=>{void run(async()=>{downloadData(account.user?await exportAccountData(account.user.id):{profile:getPlaceholderProfile(),orders:getPlaceholderOrders()});},'Your account data is downloaded.');}}>Download My Data</button><button className="profile-danger" onClick={()=>setDeleting(true)}>Delete Account</button><p className="profile-note">Deleting removes this account and its orders from your local account. It cannot be undone.</p></>}
   {message&&<><p className="profile-success" role="status">{message}</p><Link className="ot-outline" to="/profile/manage">Back to Profile Management</Link></>}{error&&<p className="journey-error" role="alert">{error}</p>}
   </section><AlertDialog open={deleting} onOpenChange={setDeleting}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete your account?</AlertDialogTitle><AlertDialogDescription>Your account and order history on your local account will be permanently removed.</AlertDialogDescription></AlertDialogHeader><label>Current password<input className="profile-dialog-input" type="password" value={current} onChange={e=>setCurrent(e.target.value)} autoComplete="current-password"/></label><AlertDialogFooter><AlertDialogCancel>Keep Account</AlertDialogCancel><AlertDialogAction onClick={()=>{void run(async()=>{if(account.user){await deleteAccount(account.user.id,current);await account.refresh();await navigate({to:'/profile',replace:true});}},account.user?'':'There is no account to delete. Your profile remains available.');}}>Delete Account</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></ProfileShell>;
