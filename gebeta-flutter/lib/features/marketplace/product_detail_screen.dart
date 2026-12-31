@@ -818,6 +818,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         _reviewText.text,
                                         account.name.isNotEmpty ? account.name : 'Guest food lover',
                                       );
+                                      if (account.isSignedIn) {
+                                        unawaited(
+                                          GebetaRepository.instance
+                                              .submitReviewWithApi(
+                                                targetType: 'product',
+                                                targetId: product.id,
+                                                rating: review.rating,
+                                                text: review.text,
+                                              )
+                                              .catchError((_) => <String, dynamic>{}),
+                                        );
+                                      }
                                       setState(() {
                                         _localReviews = [review, ..._localReviews];
                                         _reviewText.clear();
