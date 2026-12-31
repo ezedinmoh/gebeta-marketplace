@@ -38,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final eErr = validateEmail(_email.text);
     final pErr = _password.text.isEmpty ? 'Enter your password.' : null;
     if (eErr != null || pErr != null) {
@@ -55,10 +55,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _msg = null;
     });
     try {
-      context.read<GebetaAccountState>().login(_email.text, _password.text, _remember);
+      await context.read<GebetaAccountState>().loginWithApi(_email.text, _password.text);
+      if (!mounted) return;
       context.read<GebetaPreferencesState>().update(onboardingComplete: true);
       context.go('/');
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _msg = e.toString().replaceFirst('Exception: ', '');
@@ -219,7 +221,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final errs = <String, String>{};
     if (_name.text.trim().length < 2) errs['name'] = 'Enter your full name.';
     final eErr = validateEmail(_email.text);
@@ -244,15 +246,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
       _msg = null;
     });
     try {
-      context.read<GebetaAccountState>().register(
+      await context.read<GebetaAccountState>().registerWithApi(
             fullName: _name.text,
             email: _email.text,
             phone: _phone.text,
             password: _password.text,
           );
+      if (!mounted) return;
       setState(() => _busy = false);
       context.push('/verify-email?email=${Uri.encodeComponent(_email.text.trim())}');
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _msg = e.toString().replaceFirst('Exception: ', '');
@@ -444,7 +448,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
     super.dispose();
   }
 
-  void _verify() {
+  Future<void> _verify() async {
     if (validateEmail(_email.text) != null) {
       setState(() {
         _msg = 'Enter the email address you used to create your account.';
@@ -464,10 +468,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
       _msg = null;
     });
     try {
-      context.read<GebetaAccountState>().verifyEmail(_email.text.trim(), _code);
+      await context.read<GebetaAccountState>().verifyEmailWithApi(_email.text.trim(), _code);
+      if (!mounted) return;
       context.read<GebetaPreferencesState>().update(onboardingComplete: true);
       context.go('/account-created');
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _msg = e.toString().replaceFirst('Exception: ', '');
@@ -661,7 +667,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Resend
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final target = _method == 'email' ? _email.text : _phone.text;
     final err = _method == 'email' ? validateEmail(target) : validatePhone(target);
     if (err != null) {
@@ -693,7 +699,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Resend
     }
   }
 
-  void _verify() {
+  Future<void> _verify() async {
     if (!RegExp(r'^\d{6}$').hasMatch(_code)) {
       setState(() {
         _msg = 'Enter the complete six-digit verification code.';
@@ -916,7 +922,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_allowed) {
       setState(() {
         _msg = 'Verify the recovery code before choosing a password.';
