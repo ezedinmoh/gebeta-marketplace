@@ -174,6 +174,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  Future<void> _showAuthRequiredDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Sign in to order',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        content: const Text(
+          'Please log in or create an account to complete your order. You can close this dialog to keep browsing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.push('/signup');
+            },
+            child: const Text('Sign up'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.push('/login');
+            },
+            child: const Text('Log in'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<bool> _placeOrder() async {
     if (_busy) return false;
     setState(() {
@@ -186,7 +222,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cartSnapshot = shopping.cart.toList();
     try {
       if (!account.isSignedIn) {
-        throw Exception('Please sign in to place your order.');
+        if (mounted) {
+          setState(() => _busy = false);
+          await _showAuthRequiredDialog();
+        }
+        return false;
       }
       if (cartSnapshot.isEmpty) {
         throw Exception('Your cart is empty.');
