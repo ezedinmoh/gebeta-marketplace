@@ -1,0 +1,10 @@
+docs/
+private/
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+vitest.config.ts
+src/**/__tests__/
+src/**/*.test.ts
+src/**/*.test.tsx
