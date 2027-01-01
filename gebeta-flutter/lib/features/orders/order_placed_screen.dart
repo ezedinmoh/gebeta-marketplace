@@ -290,7 +290,9 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                             ? 'PAYMENT VERIFIED'
                             : isRejected
                                 ? 'VERIFICATION FAILED'
-                                : 'PAYMENT RECEIPT RECEIVED',
+                                : order.paymentMethod == 'Chapa'
+                                    ? 'AWAITING CHAPA PAYMENT'
+                                    : 'PAYMENT RECEIPT RECEIVED',
                         style: GebetaText.body(
                           size: 9,
                           weight: FontWeight.w800,
@@ -308,7 +310,9 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                             ? 'Order confirmed!'
                             : isRejected
                                 ? 'Payment rejected'
-                                : 'Receipt received!',
+                                : order.paymentMethod == 'Chapa'
+                                    ? 'Complete payment'
+                                    : 'Receipt received!',
                         textAlign: TextAlign.center,
                         style: GebetaText.display(
                           size: 34,
@@ -321,8 +325,10 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         isPaid
                             ? 'Thanks, $firstName. ${related.length > 1 ? 'Your order from ${related.length} stores is confirmed.' : '${storeNames.first} has your confirmed order.'}'
                             : isRejected
-                                ? 'Your payment receipt could not be verified. Please contact Gebeta support for assistance.'
-                                : 'Thanks, $firstName. We received your payment receipt. Our admin team will verify your transfer and notify you as soon as possible.',
+                                ? 'Your payment could not be verified. Please contact Gebeta support for assistance.'
+                                : order.paymentMethod == 'Chapa'
+                                    ? 'Thanks, $firstName. Finish your payment with Chapa below, then tap Verify Payment to confirm your order.'
+                                    : 'Thanks, $firstName. We received your payment receipt. Our admin team will verify your transfer and notify you as soon as possible.',
                         textAlign: TextAlign.center,
                         style: GebetaText.body(size: 14, color: GebetaColors.plumSoft),
                       ),
@@ -335,57 +341,88 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         ),
                         child: Column(
                           children: [
-                            for (var i = 0; i < related.length; i++) ...[
-                              if (i > 0) const Divider(color: GebetaColors.line, height: 14),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          related.length > 1
-                                              ? '${storeNames[i].toUpperCase()} · UNIFIED ORDER'
-                                              : 'YOUR ORDER NUMBER',
-                                          style: GebetaText.body(
-                                            size: 9,
-                                            weight: FontWeight.w800,
-                                            color: GebetaColors.greenDark,
-                                            letterSpacing: 1.2,
-                                          ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        related.length > 1
+                                            ? 'UNIFIED ORDER · ${related.length} STORES'
+                                            : 'YOUR ORDER NUMBER',
+                                        style: GebetaText.body(
+                                          size: 9,
+                                          weight: FontWeight.w800,
+                                          color: GebetaColors.greenDark,
+                                          letterSpacing: 1.2,
                                         ),
-                                        SelectableText(
-                                          'Order ${displayOrderNumber(related[i])}',
-                                          style: GebetaText.body(
-                                            size: 17,
-                                            weight: FontWeight.w700,
-                                            color: GebetaColors.plum,
-                                          ),
+                                      ),
+                                      SelectableText(
+                                        'Order ${displayOrderNumber(order)}',
+                                        style: GebetaText.body(
+                                          size: 17,
+                                          weight: FontWeight.w700,
+                                          color: GebetaColors.plum,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  OutlinedButton.icon(
-                                    onPressed: () async {
-                                      await Clipboard.setData(ClipboardData(text: displayOrderNumber(related[i])));
-                                      if (mounted) {
-                                        setState(() => _copied = true);
-                                        Timer(const Duration(seconds: 2), () {
-                                          if (mounted) setState(() => _copied = false);
-                                        });
-                                      }
-                                    },
-                                    icon: const Icon(LucideIcons.copy, size: 15, color: GebetaColors.plum),
-                                    label: const Text('Copy'),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: GebetaColors.plum,
-                                      side: const BorderSide(color: GebetaColors.line),
-                                      backgroundColor: GebetaColors.white,
-                                    ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: displayOrderNumber(order)),
+                                    );
+                                    if (mounted) {
+                                      setState(() => _copied = true);
+                                      Timer(const Duration(seconds: 2), () {
+                                        if (mounted) setState(() => _copied = false);
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(LucideIcons.copy, size: 15, color: GebetaColors.plum),
+                                  label: const Text('Copy'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: GebetaColors.plum,
+                                    side: const BorderSide(color: GebetaColors.line),
+                                    backgroundColor: GebetaColors.white,
                                   ),
-                                ],
-                              ),
-                            ],
+                                ),
+                              ],
+                            ),
+                            if (related.length > 1)
+                              for (var i = 0; i < related.length; i++) ...[
+                                const Divider(color: GebetaColors.line, height: 14),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            storeNames[i].toUpperCase(),
+                                            style: GebetaText.body(
+                                              size: 9,
+                                              weight: FontWeight.w800,
+                                              color: GebetaColors.mutedInk,
+                                              letterSpacing: 1.0,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Shipment ${i + 1} of ${related.length}',
+                                            style: GebetaText.body(
+                                              size: 13,
+                                              weight: FontWeight.w600,
+                                              color: GebetaColors.ink,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             if (_copied)
                               Align(
                                 alignment: Alignment.centerLeft,

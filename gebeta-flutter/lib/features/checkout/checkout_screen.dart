@@ -184,68 +184,71 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final account = context.read<GebetaAccountState>();
     final cartSnapshot = shopping.cart.toList();
     try {
-      String? targetOrderId;
-      if (account.isSignedIn && cartSnapshot.isNotEmpty) {
-        // Await authoritative backend checkout placement BEFORE navigating or clearing cart.
-        final apiResult = await GebetaRepository.instance.placeOrderWithApi(
-          requestId: _requestId,
-          address: _draft.address,
-          zone: _draft.zone,
-          customerName: _draft.name,
-          customerPhone: _draft.phone,
-          paymentMethod: _draft.method,
-          paymentProvider: _draft.provider,
-          promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
-          items: cartSnapshot
-              .map((item) => {
-                    'productId': item.product.id,
-                    'quantity': item.quantity,
-                  })
-              .toList(),
-        );
-        final cached = GebetaRepository.instance.cacheApiCheckout(apiResult);
-        String? checkoutId;
-        final checkout = apiResult['checkout'];
-        if (checkout is Map<String, dynamic> && checkout['id'] is String) {
-          checkoutId = checkout['id'] as String;
-        }
-        if (cached.isNotEmpty) {
-          targetOrderId = cached.first.id;
-        } else if (checkoutId != null) {
-          targetOrderId = checkoutId;
-        }
-        if (targetOrderId == null || targetOrderId.isEmpty) {
-          throw Exception('Order could not be confirmed by the server. Please try again.');
-        }
-
-        // For Chapa orders, initialize hosted checkout through Gebeta's shared backend.
-        if (_draft.method == 'Chapa' && checkoutId != null) {
-          try {
-            final chapaInit = await GebetaRepository.instance.initializeChapaWithApi(
-              checkoutId: checkoutId,
-            );
-            final checkoutUrl = chapaInit['checkoutUrl']?.toString();
-            if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
-              final uri = Uri.tryParse(checkoutUrl);
-              if (uri != null) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            }
-          } catch (_) {
-            // Order is safely persisted as PENDING; user can retry or verify on Order Placed.
-          }
-        }
-      } else {
-        // Signed-out demo/local mode only.
-        final orders = GebetaRepository.instance.submitCheckout(cartSnapshot, _draft, _requestId);
-        targetOrderId = orders.first.id;
+      if (!account.isSignedIn) {
+        throw Exception('Please sign in to place your order.');
       }
+      if (cartSnapshot.isEmpty) {
+        throw Exception('Your cart is empty.');
+      }
+      String? targetOrderId;
+      // Await authoritative backend checkout placement BEFORE navigating or clearing cart.
+      final apiResult = await GebetaRepository.instance.placeOrderWithApi(
+        requestId: _requestId,
+        address: _draft.address,
+        zone: _draft.zone,
+        customerName: _draft.name,
+        customerPhone: _draft.phone,
+        paymentMethod: _draft.method,
+        paymentProvider: _draft.provider,
+        promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
+        items: cartSnapshot
+            .map((item) => {
+                  'productId': item.product.id,
+                  'quantity': item.quantity,
+                })
+            .toList(),
+      );
+      final cached = GebetaRepository.instance.cacheApiCheckout(apiResult);
+      String? checkoutId;
+      final checkout = apiResult['checkout'];
+      if (checkout is Map<String, dynamic> && checkout['id'] is String) {
+        checkoutId = checkout['id'] as String;
+      }
+      if (cached.isNotEmpty) {
+        targetOrderId = cached.first.id;
+      } else if (checkoutId != null) {
+        targetOrderId = checkoutId;
+      }
+      if (targetOrderId == null || targetOrderId.isEmpty) {
+        throw Exception('Order could not be confirmed by the server. Please try again.');
+      }
+
       final orderedShort = shopping.cart.isNotEmpty ? shopping.cart.first.product.short : 'your order';
       _placed = true;
       shopping.clearCartAndMarkOrdered(orderedShort);
       ordersState.markCelebrate(targetOrderId);
       ordersState.refresh();
       GebetaRepository.instance.completeCheckoutAttempt();
+
+      // For Chapa orders, initialize hosted checkout through Gebeta's shared backend and redirect.
+      if (_draft.method == 'Chapa' && checkoutId != null) {
+        final chapaInit = await GebetaRepository.instance.initializeChapaWithApi(
+          checkoutId: checkoutId,
+        );
+        final checkoutUrl = chapaInit['checkoutUrl']?.toString();
+        if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+          final uri = Uri.tryParse(checkoutUrl);
+          if (uri != null) {
+            await launchUrl(
+              uri,
+              mode: LaunchMode.platformDefault,
+              webOnlyWindowName: '_self',
+            );
+            return true;
+          }
+        }
+      }
+
       if (mounted) {
         context.go('/order-placed/$targetOrderId');
       }
