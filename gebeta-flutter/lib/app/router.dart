@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/services/gebeta_repository.dart';
 import '../core/state/gebeta_state.dart';
 import '../core/theme/gebeta_theme.dart';
 import '../core/theme/gebeta_tokens.dart';
@@ -20,8 +21,9 @@ import '../features/profile/profile_screens.dart';
 import '../features/sell/sell_screen.dart';
 
 GoRouter buildGebetaRouter(GebetaPreferencesState prefs) {
+  final isSignedIn = GebetaRepository.instance.getCurrentAccount() != null;
   return GoRouter(
-    initialLocation: prefs.onboardingComplete ? '/' : '/welcome',
+    initialLocation: isSignedIn ? '/' : '/welcome',
     routes: [
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
