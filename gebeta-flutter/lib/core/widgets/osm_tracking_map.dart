@@ -139,7 +139,17 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
                     ),
                   ),
 
-                // Direct fallback route connector when rider + destination exist
+                // Completed leg (store pickup -> rider) when both exist
+                if (riderPt != null && widget.pickups.isNotEmpty)
+                  CustomPaint(
+                    size: Size(width, height),
+                    painter: _DashedLinePainter(
+                      from: project(widget.pickups.first.location.lat, widget.pickups.first.location.lng),
+                      to: riderPt,
+                    ),
+                  ),
+
+                // Active route connector (rider -> customer destination)
                 if (riderPt != null && destPt != null)
                   CustomPaint(
                     size: Size(width, height),
@@ -175,18 +185,25 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
                     ),
                   ),
 
-                // Live / delayed / stale rider marker
+                // Live / delayed / stale rider marker with smooth glide & directional heading
                 if (riderPt != null)
-                  Positioned(
-                    left: riderPt.dx - 17,
-                    top: riderPt.dy - 17,
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeOutCubic,
+                    left: riderPt.dx - 20,
+                    top: riderPt.dy - 20,
                     child: Opacity(
                       opacity: rider?.freshness == 'STALE' ? 0.72 : 1.0,
-                      child: _PinBadge(
-                        color: freshnessColor,
-                        icon: LucideIcons.bike,
-                        label: widget.riderName ?? 'Rider',
-                        size: 34,
+                      child: Transform.flip(
+                        flipX: widget.destination != null &&
+                            rider != null &&
+                            widget.destination!.lng < rider.lng,
+                        child: _PinBadge(
+                          color: freshnessColor,
+                          icon: LucideIcons.bike,
+                          label: widget.riderName ?? 'Rider',
+                          size: 38,
+                        ),
                       ),
                     ),
                   ),
