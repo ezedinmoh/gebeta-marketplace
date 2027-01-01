@@ -734,8 +734,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
 
     final rider = catalog.getRider(order.riderId);
     final storeName = catalog.getVendor(order.shopId)?.name ?? 'Local store';
-    final stage = trackingStage(status: order.status, riderId: order.riderId);
-    final badge = statusBadge(status: order.status, riderId: order.riderId);
+    final liveStatus = _snapshot?.status ?? order.status;
+    final stage = trackingStage(status: liveStatus, riderId: order.riderId);
+    final badge = statusBadge(status: liveStatus, riderId: order.riderId);
     final tone = orderToneStyle(badge.tone);
     final unpaid = order.checkout != null && order.checkout!.paymentStatus != 'PAID';
     final windowText = '${order.deliveryMinutes}–${order.deliveryMinutes + 10} min';
