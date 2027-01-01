@@ -8,7 +8,7 @@ const schema = z.object({
   riderId: z.string().min(1),
   lat: z.number().min(-90).max(90).nullable().optional(),
   lng: z.number().min(-180).max(180).nullable().optional(),
-  accuracy: z.number().min(0).max(10_000).nullable().optional(),
+  accuracy: z.number().min(0).max(500_000).nullable().optional(),
 });
 
 export async function POST(request: Request) {
