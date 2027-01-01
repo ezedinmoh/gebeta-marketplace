@@ -56,7 +56,20 @@ export async function execute(c: Command) {
   }
   const order = [...data.orders, ...data.demoOrders, ...data.superAdmin.orders].find((o) => o.id === c.id);
   if (["orders", "deliveries"].includes(c.resource)) {
-    if (!order) throw new Error("Order not found.");
+    if (!order) {
+      if (!c.id) throw new Error("Order not found.");
+      if (c.status) {
+        const reason =
+          typeof c.payload?.["reason"] === "string" ? c.payload["reason"] : undefined;
+        await gebetaApi.orders.transitionStatus(c.id, {
+          status: c.status,
+          ...(c.message ? { note: c.message } : {}),
+          ...(reason ? { reason } : {}),
+        });
+        return { message: `Order updated to ${c.status.replace("_", " ")}` };
+      }
+      throw new Error("Order not found.");
+    }
     checkShop(order.shop_id);
     if (
       role === "delivery" &&

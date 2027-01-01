@@ -163,7 +163,7 @@ export function OrderStatusConfirmDialog({
           </div>
         </div>
         <InlineNotice tone="info">
-          Demo mode: notification event preview is logged without sending a live message.
+          Customer and team notifications update automatically with this change.
         </InlineNotice>
       </div>
     </ModalDialog>
