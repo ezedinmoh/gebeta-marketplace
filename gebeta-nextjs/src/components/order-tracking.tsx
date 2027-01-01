@@ -471,7 +471,7 @@ export function LiveTracking({ id }: { id: string }) {
             </motion.div>
           </AnimatePresence>
 
-          {/* Real geographical OpenStreetMap tracking map */}
+          {/* Real geographical Google Maps Roadmap + Satellite Hybrid tracking map */}
           {hasMapCoordinates && !isTerminal && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">

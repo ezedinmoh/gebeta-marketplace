@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MapPin, MessageSquare, Phone, Send, Sparkles, X } from "lucide-react";
 import type { Vendor } from "@/lib/catalog";
 import type { Order } from "@/services/types";
-import { DeliveryRouteMap } from "@/components/delivery-route-map";
+import { LiveDeliveryMap } from "@/components/tracking/live-delivery-map";
 import {
   RIDER_ISSUE_CATEGORIES,
   RIDER_QUICK_REPLIES,
@@ -119,18 +119,32 @@ export function RiderLiveMapModal({
           <p className="gd-bb-note">
             <MapPin size={13} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" />{" "}
             {gpsEnabled
-              ? "Rider GPS sharing is ON (simulated coordinates for demo). Customer live GPS is optional — showing saved delivery address below."
+              ? "Rider GPS sharing is ON. Showing saved pickup and delivery location below."
               : "Rider GPS sharing is PAUSED. Customer live tracking is paused until you re-enable GPS."}
           </p>
-          <DeliveryRouteMap
-            groups={[
-              {
-                vendorId: order.shop_id,
-                name: vendor?.name ?? "Pickup",
-                minutes: order.delivery_minutes || 20,
-              },
-            ]}
-            address={order.address}
+          <LiveDeliveryMap
+            destination={
+              order.checkout?.location
+                ? {
+                    lat: order.checkout.location.lat,
+                    lng: order.checkout.location.lng,
+                    address: order.address,
+                  }
+                : null
+            }
+            pickups={
+              vendor?.coordinates
+                ? [
+                    {
+                      id: vendor.id,
+                      label: vendor.name,
+                      lat: vendor.coordinates.lat,
+                      lng: vendor.coordinates.lng,
+                    },
+                  ]
+                : []
+            }
+            height="240px"
           />
           <div className="gd-bb-card-actions">
             {customerPhone && (
