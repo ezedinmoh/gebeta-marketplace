@@ -11,7 +11,7 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber } from "@/lib/order-status";
 import {
   deliveryId,
   deliveryNotificationPreview,
@@ -92,7 +92,7 @@ export function DeliveryDetailDrawer({
   return (
     <DetailDrawer
       title={deliveryId(order.id)}
-      eyebrow={`DELIVERY · ${orderNumber(order.id)}`}
+      eyebrow={`DELIVERY · ${displayOrderNumber(order)}`}
       onClose={onClose}
       footer={
         <>
@@ -119,7 +119,7 @@ export function DeliveryDetailDrawer({
             <DetailList
               items={[
                 ["Delivery ID", deliveryId(order.id)],
-                ["Order number", orderNumber(order.id)],
+                ["Order number", displayOrderNumber(order)],
                 ["Created", formatOrderDate(order.created_at)],
                 ["Picked up", order.status_times?.picked_up ? formatOrderDate(order.status_times.picked_up) : "—"],
                 ["ETA", `${order.delivery_minutes} min estimate`],

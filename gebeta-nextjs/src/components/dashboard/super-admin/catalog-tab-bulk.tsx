@@ -177,7 +177,7 @@ export function CatalogBulkTab({
       </SectionPanel>
 
       <SectionPanel
-        title="CSV import wizard (demo)"
+        title="CSV import wizard"
         description="Download template, paste CSV rows, validate, inspect errors, and import valid items as Drafts."
         action={
           <button type="button" className="gd-secondary" onClick={downloadTemplate}>

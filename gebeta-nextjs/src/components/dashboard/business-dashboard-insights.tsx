@@ -193,7 +193,7 @@ export function BusinessDashboardInsights({ metrics }: { metrics: Metrics }) {
             <Link to="/dashboard/finance/refunds">Refund records</Link>
             <Link to="/dashboard/finance/earnings">Commission breakdown</Link>
           </div>
-          <p className="gd-bo-note">Read-only summary (demo). Owners cannot approve payouts, refunds, or modify the global commission rate.</p>
+          <p className="gd-bo-note">Read-only summary. Owners cannot approve payouts, refunds, or modify the global commission rate.</p>
         </Panel>
 
         <Panel
@@ -219,7 +219,7 @@ export function BusinessDashboardInsights({ metrics }: { metrics: Metrics }) {
             <Empty text="No recent business events." />
           )}
           <p className="gd-bo-note">
-            <Bell size={12} aria-hidden="true" /> Sorted by importance: new/cancelled orders, pending refunds, low ratings, payouts, branch updates, and Gebeta announcements (demo).
+            <Bell size={12} aria-hidden="true" /> Sorted by importance: new/cancelled orders, pending refunds, low ratings, payouts, branch updates, and Gebeta announcements.
           </p>
         </Panel>
       </div>

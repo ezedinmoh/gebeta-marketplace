@@ -11,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber, orderNumberForId } from "@/lib/order-status";
 import type { Dispute, DisputeStatus, Refund } from "@/services/dashboard/types";
 import {
   computeRefundCap,
@@ -172,7 +172,7 @@ export function FinanceRefundsTab({
               sortValue: (r) => r.orderId,
               render: (r) => (
                 <Link to="/dashboard/orders/$id" params={{ id: r.orderId }} onClick={(e) => e.stopPropagation()}>
-                  {orderNumber(r.orderId)}
+                  {orderNumberForId(r.orderId, data.orders)}
                 </Link>
               ),
             },
@@ -236,7 +236,7 @@ export function FinanceRefundsTab({
                 sortValue: (d) => d.orderId,
                 render: (d) => (
                   <Link to="/dashboard/orders/$id" params={{ id: d.orderId }} onClick={(e) => e.stopPropagation()}>
-                    {orderNumber(d.orderId)}
+                    {orderNumberForId(d.orderId, data.orders)}
                   </Link>
                 ),
               },
@@ -311,7 +311,7 @@ export function FinanceRefundsTab({
                       setSelectedRefund(null);
                     }}
                   >
-                    Send to processing (demo)
+                    Send to processing
                   </button>
                 )}
                 {(normalizeRefundStatus(selectedRefund.status) === "approved" || normalizeRefundStatus(selectedRefund.status) === "processing") && (
@@ -328,7 +328,7 @@ export function FinanceRefundsTab({
                       setSelectedRefund(null);
                     }}
                   >
-                    Mark successful (demo)
+                    Mark successful
                   </button>
                 )}
               </div>
@@ -339,7 +339,7 @@ export function FinanceRefundsTab({
             <Status value={refundStatusLabel(selectedRefund.status)} />
             <DetailList
               items={[
-                ["Order", orderNumber(selectedRefund.orderId)],
+                ["Order", orderNumberForId(selectedRefund.orderId, data.orders)],
                 ["Original payment", selectedRefund.paymentId ?? "Linked via order"],
                 ["Business", data.vendors.find((v) => v.id === selectedRefund.shopId)?.name ?? selectedRefund.shopId],
                 ["Type", selectedRefund.refundType === "partial" ? "Partial refund" : "Full / Request"],
@@ -371,7 +371,7 @@ export function FinanceRefundsTab({
             <DetailList
               items={[
                 ["Type", selectedDispute.type],
-                ["Order", orderNumber(selectedDispute.orderId)],
+                ["Order", orderNumberForId(selectedDispute.orderId, data.orders)],
                 ["Customer", data.accounts.find((a) => a.id === selectedDispute.customerId)?.name ?? selectedDispute.customerId],
                 ["Claimed amount", formatPrice(selectedDispute.amount)],
                 ["Priority", selectedDispute.priority],
@@ -478,7 +478,7 @@ export function FinanceRefundsTab({
               Order
               <select value={refundOrderId} onChange={(e) => setRefundOrderId(e.target.value)}>
                 {data.orders.slice(0, 40).map((o) => (
-                  <option key={o.id} value={o.id}>{orderNumber(o.id)} · {formatPrice(o.subtotal + o.delivery_fee)}</option>
+                  <option key={o.id} value={o.id}>{displayOrderNumber(o)} · {formatPrice(o.subtotal + o.delivery_fee)}</option>
                 ))}
               </select>
             </label>

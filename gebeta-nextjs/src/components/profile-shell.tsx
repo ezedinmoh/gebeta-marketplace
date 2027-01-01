@@ -9,7 +9,7 @@ import { getCurrentAccount } from "@/services/auth-service";
 import { visibleOrders } from "@/services/checkout-service";
 import { getPlaceholderProfile } from "@/lib/profile-placeholder";
 import { useOrderUpdates } from "./order-tracking";
-import { formatOrderDate, orderNumber, statusBadge } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber, statusBadge } from "@/lib/order-status";
 import { formatPrice } from "@/lib/catalog";
 import { getAppData } from "@/services/app-store";
 import type { Order } from "@/services/types";
@@ -42,6 +42,6 @@ export function ProfileOrderCard({ order }: { order: Order }) {
   const first = order.items[0]; const image = getAppData().products.find((product) => product.id === first?.productId)?.image;
   const badge = statusBadge(order);
   return <Link to="/orders/$id" params={{ id: order.id }} className="profile-order">
-    <img src={image} alt="" width={68} height={68} loading="lazy"/><div><strong>{orderNumber(order.id)}</strong><span className={`ot-badge ot-tone-${badge.tone}`}>{badge.label}</span><small>{formatOrderDate(order.created_at)}</small></div><b>{formatPrice(order.subtotal + order.delivery_fee)}</b><ChevronRight size={17}/>
+    <img src={image} alt="" width={68} height={68} loading="lazy"/><div><strong>{displayOrderNumber(order)}</strong><span className={`ot-badge ot-tone-${badge.tone}`}>{badge.label}</span><small>{formatOrderDate(order.created_at)}</small></div><b>{formatPrice(order.subtotal + order.delivery_fee)}</b><ChevronRight size={17}/>
   </Link>;
 }

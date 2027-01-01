@@ -82,17 +82,17 @@ export function BusinessOwnerTab({
         <SectionPanel title="Account security & sessions">
           <DetailList
             items={[
-              ["Last login", owner.lastLogin ? dateLabel(owner.lastLogin) : "Not recorded (demo)"],
+              ["Last login", owner.lastLogin ? dateLabel(owner.lastLogin) : "Not recorded"],
               ["Failed attempts", owner.failedAttempts],
               ["Active sessions", owner.activeSessions],
             ]}
           />
           <div className="gd-sa-quick-actions gd-sa-spacer-sm">
             <button type="button" className="gd-secondary" disabled={mutation.isPending} onClick={() => void runOwnerSecurity("reset_password")}>
-              <KeyRound size={14} aria-hidden="true" /> Reset password (demo)
+              <KeyRound size={14} aria-hidden="true" /> Reset password
             </button>
             <button type="button" className="gd-sa-danger" disabled={mutation.isPending} onClick={() => void runOwnerSecurity("revoke_sessions")}>
-              <LogOut size={14} aria-hidden="true" /> Revoke sessions (demo)
+              <LogOut size={14} aria-hidden="true" /> Revoke sessions
             </button>
           </div>
           {owner.securityEvents.length > 0 && (
@@ -158,7 +158,7 @@ export function BusinessVerificationTab({
         scope: doc.scope ?? "business",
         status: doc.status,
         reference: doc.reference ?? "",
-        fileName: doc.fileName ?? "none (demo)",
+        fileName: doc.fileName ?? "none",
         issueDate: doc.issueDate ?? "",
         expiryDate: doc.expiryDate ?? "",
         version: doc.version,
@@ -230,7 +230,7 @@ export function BusinessVerificationTab({
                     <small>v{doc.version} · {doc.scope === "branch" ? "Branch" : "Business"}</small>
                   </div>
                   <small>
-                    {doc.fileName ?? "No file attached (demo)"}
+                    {doc.fileName ?? "No file attached"}
                     {doc.reference ? ` · Ref: ${doc.reference}` : ""}
                     {doc.issueDate ? ` · Issued: ${doc.issueDate}` : ""}
                     {doc.expiryDate ? ` · Expires: ${doc.expiryDate}` : ""}

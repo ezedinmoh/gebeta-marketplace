@@ -1,7 +1,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { Bike } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   CANCELLATION_REASONS,
   REFUND_REASONS,
@@ -175,7 +175,7 @@ export function AssignRiderModal({
 
   return (
     <ModalDialog
-      title={isReassign ? `Reassign rider · ${orderNumber(order.id)}` : `Assign rider · ${orderNumber(order.id)}`}
+      title={isReassign ? `Reassign rider · ${displayOrderNumber(order)}` : `Assign rider · ${displayOrderNumber(order)}`}
       description={`Delivery address: ${order.address}. Only active riders are selectable.`}
       dirty={riderId !== (order.rider_id ?? "") || reason.trim().length > 0}
       pending={pending}
@@ -375,7 +375,7 @@ export function RefundRequestModal({
 
   return (
     <ModalDialog
-      title={`Request refund · ${orderNumber(order.id)}`}
+      title={`Request refund · ${displayOrderNumber(order)}`}
       description="This opens a demo refund request for Finance review. Order status does not change automatically."
       dirty={Boolean(reason || explanation.trim() || evidenceName || Number(amount) !== order.subtotal)}
       pending={pending}

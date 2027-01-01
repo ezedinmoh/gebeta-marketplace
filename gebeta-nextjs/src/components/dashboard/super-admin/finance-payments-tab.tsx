@@ -15,7 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { orderNumberForId } from "@/lib/order-status";
 import type { Payment } from "@/services/dashboard/types";
 import {
   computeOrderCommission,
@@ -176,7 +176,7 @@ export function FinancePaymentsTab({
             sortValue: (p) => p.orderId,
             render: (p) => (
               <Link to="/dashboard/orders/$id" params={{ id: p.orderId }} onClick={(e) => e.stopPropagation()}>
-                {orderNumber(p.orderId)}
+                {orderNumberForId(p.orderId, data.orders)}
               </Link>
             ),
           },
@@ -297,7 +297,7 @@ export function FinancePaymentsTab({
               items={[
                 ["Payment ID", selected.id],
                 ["Provider ref", selected.providerRef ?? "Not recorded"],
-                ["Order", orderNumber(selected.orderId)],
+                ["Order", orderNumberForId(selected.orderId, data.orders)],
                 ["Customer", selectedCustomer?.name ?? "Unknown"],
                 ["Business", selectedVendor?.name ?? selected.shopId],
                 ["Channel", paymentChannelLabel(selected.method)],
@@ -481,7 +481,7 @@ export function FinancePaymentsTab({
                   setSelected(null);
                 }}
               >
-                Confirm verified (demo)
+                Confirm verified
               </button>
             </>
           }

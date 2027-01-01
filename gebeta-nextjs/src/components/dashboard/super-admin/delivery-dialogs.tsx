@@ -1,6 +1,6 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { AlertTriangle, Bike } from "lucide-react";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   DELIVERY_CANCEL_REASONS,
   DELIVERY_ISSUE_CATEGORIES,
@@ -59,7 +59,7 @@ export function DeliveryAssignModal({
 
   return (
     <ModalDialog
-      title={activeOrder ? `Assign rider · ${orderNumber(activeOrder.id)}` : "Assign rider"}
+      title={activeOrder ? `Assign rider · ${displayOrderNumber(activeOrder)}` : "Assign rider"}
       description="Only online, active riders matching the delivery zone and below the workload cap can be selected."
       dirty={Boolean(riderId)}
       pending={pending}
@@ -90,7 +90,7 @@ export function DeliveryAssignModal({
             >
               {unassignedOrders.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {orderNumber(item.id)} · {item.zone}
+                  {displayOrderNumber(item)} · {item.zone}
                 </option>
               ))}
             </select>
@@ -182,7 +182,7 @@ export function ReassignRiderModal({
 
   return (
     <ModalDialog
-      title={`Reassign rider · ${orderNumber(order.id)}`}
+      title={`Reassign rider · ${displayOrderNumber(order)}`}
       description="Previous rider assignment is preserved in the delivery history."
       dirty={Boolean(riderId || reason.trim())}
       pending={pending}
@@ -312,7 +312,7 @@ export function ReportDeliveryIssueModal({
 
   return (
     <ModalDialog
-      title={`Report issue · ${orderNumber(order.id)}`}
+      title={`Report issue · ${displayOrderNumber(order)}`}
       description={`Assigned rider: ${riderName}. Failed delivery attempts do not automatically cancel the order.`}
       dirty={Boolean(category || description.trim() || evidence || markFailed)}
       pending={pending}
@@ -422,7 +422,7 @@ export function CancelDeliveryModal({
 
   return (
     <ModalDialog
-      title={`Cancel delivery · ${orderNumber(order.id)}`}
+      title={`Cancel delivery · ${displayOrderNumber(order)}`}
       description="This cancels both the delivery and the linked order."
       dirty={Boolean(reason || explanation.trim())}
       pending={pending}

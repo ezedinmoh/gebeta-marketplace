@@ -190,7 +190,7 @@ export function RiderChatModal({ order, vendor, customerName, customerPhone, onC
         <div className="gd-bb-drawer-body gd-bb-stack">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: "0.82rem", color: "var(--gd-muted)" }}>
-              <MessageSquare size={13} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" /> Order chat (demo)
+              <MessageSquare size={13} style={{ display: "inline", verticalAlign: "-2px" }} aria-hidden="true" /> Order chat
             </span>
             <button type="button" className="gd-secondary" onClick={() => setShowAssistant((v) => !v)}>
               <Sparkles size={13} aria-hidden="true" /> {showAssistant ? "Hide assistant" : "Show assistant"}

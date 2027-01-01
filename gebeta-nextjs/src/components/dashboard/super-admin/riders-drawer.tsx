@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "@/lib/navigation";
 import { CheckCircle2, KeyRound, LogOut, Plus, ShieldAlert } from "lucide-react";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   computeRiderMetrics,
   getEffectiveRiderDocuments,
@@ -225,7 +225,7 @@ export function RiderDetailDrawer({
             <SectionPanel title={`Delivery history (${deliveries.length})`} action={<Link className="gd-text-btn" to="/dashboard/delivery">Dispatch</Link>}>
               {deliveries.slice(0, 12).map((o) => (
                 <Link className="gd-sa-rank-row" to="/dashboard/orders/$id" params={{ id: o.id }} key={o.id}>
-                  <div><strong>{orderNumber(o.id)}</strong><small>{o.zone} · {dateLabel(o.created_at)}</small></div>
+                  <div><strong>{displayOrderNumber(o)}</strong><small>{o.zone} · {dateLabel(o.created_at)}</small></div>
                   <Status domain="order" value={o.status} />
                 </Link>
               ))}

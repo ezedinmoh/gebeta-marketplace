@@ -303,7 +303,7 @@ export function BusinessOwnerBusinessPage({
               <div className="gd-bb-pin-card" key={branch.id}>
                 <strong><MapPin size={14} aria-hidden="true" /> {branch.name}</strong>
                 <span>{branch.address}, {branch.city} ({branch.zone})</span>
-                <span>GPS: {branch.coordinates ? `${branch.coordinates.lat.toFixed(4)}, ${branch.coordinates.lng.toFixed(4)}` : "Not pinned yet (demo)"}</span>
+                <span>GPS: {branch.coordinates ? `${branch.coordinates.lat.toFixed(4)}, ${branch.coordinates.lng.toFixed(4)}` : "Not pinned yet"}</span>
                 <span><Clock3 size={13} aria-hidden="true" /> {branch.hours}</span>
                 {branch.holidaySchedule && <span>Holiday: {branch.holidaySchedule}</span>}
                 {branch.temporaryClosureReason && <span>Closed: {branch.temporaryClosureReason}</span>}
@@ -428,7 +428,7 @@ export function BusinessOwnerBusinessPage({
           <div className="gd-bb-dialog">
             <h2>Submit {LEGAL_DOC_CATEGORIES.find((c) => c.type === docModalType)?.label}</h2>
             <div className="gd-bb-form">
-              <label className="gd-bb-field">File name / reference (demo)<input value={docFile} onChange={(e) => setDocFile(e.target.value)} placeholder="trade-license-2026.pdf" /></label>
+              <label className="gd-bb-field">File name / reference<input value={docFile} onChange={(e) => setDocFile(e.target.value)} placeholder="trade-license-2026.pdf" /></label>
               <label className="gd-bb-field">Expiration date (optional)<input type="date" value={docExpiry} onChange={(e) => setDocExpiry(e.target.value)} /></label>
               <label className="gd-bb-field">Submission note<textarea value={docNote} onChange={(e) => setDocNote(e.target.value)} /></label>
               <div className="gd-bb-card-actions">

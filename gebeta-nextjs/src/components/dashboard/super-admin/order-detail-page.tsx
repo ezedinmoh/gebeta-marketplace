@@ -19,7 +19,7 @@ import {
 import { SafeImage } from "@/components/safe-image";
 import { TrackingMap } from "@/components/tracking-map";
 import { formatPrice } from "@/lib/catalog";
-import { formatOrderDate, orderNumber, stepTime, trackingStage, trackingSteps } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber, stepTime, trackingStage, trackingSteps } from "@/lib/order-status";
 import {
   canAssignRider,
   canCancelOrder,
@@ -108,7 +108,7 @@ export function SuperAdminOrderDetailPage({
       {/* Section 1 — Order overview */}
       <PageHeader
         eyebrow="ORDER DETAILS"
-        title={orderNumber(order.id)}
+        title={displayOrderNumber(order)}
         description={`Placed ${formatOrderDate(order.created_at)} · ${vendor?.name ?? order.shop_id} · ${orderSourceLabel(order)}`}
         actions={
           <>
@@ -150,7 +150,7 @@ export function SuperAdminOrderDetailPage({
           <div className="gd-sa-grid-2">
             <DetailList
               items={[
-                ["Order number", orderNumber(order.id)],
+                ["Order number", displayOrderNumber(order)],
                 ["Created", formatOrderDate(order.created_at)],
                 ["Last updated", order.updatedAt ? formatOrderDate(order.updatedAt) : formatOrderDate(order.created_at)],
                 ["Order source", orderSourceLabel(order)],
@@ -351,7 +351,7 @@ export function SuperAdminOrderDetailPage({
                       <p>{event.description}</p>
                       <small>
                         {event.actor} · <RelativeTime date={event.timestamp} />
-                        {event.recipient ? ` · Notify: ${event.recipient} (demo)` : ""}
+                        {event.recipient ? ` · Notify: ${event.recipient}` : ""}
                       </small>
                     </div>
                   ))}
@@ -374,7 +374,7 @@ export function SuperAdminOrderDetailPage({
                 ["Reference", paymentReference(order)],
                 ["Payment status", <Status key="ps" value={paymentStatus} domain="payment" />],
                 ["Amount paid", paymentStatus === "PAID" ? formatPrice(total) : formatPrice(0)],
-                ["Receipt", order.checkout?.receipt ? "Attachment submitted (demo)" : "None attached"],
+                ["Receipt", order.checkout?.receipt ? "Attachment submitted" : "None attached"],
               ]}
             />
             {order.checkout?.receipt?.startsWith("data:image/") && (
@@ -455,7 +455,7 @@ export function SuperAdminOrderDetailPage({
       {cancelOpen && (
         <CancelOrderModal
           count={1}
-          subjectLabel={orderNumber(order.id)}
+          subjectLabel={displayOrderNumber(order)}
           pending={mutation.isPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setCancelOpen(false)}
@@ -496,7 +496,7 @@ export function SuperAdminOrderDetailPage({
       )}
       {noteOpen && (
         <AddNoteModal
-          orderLabel={orderNumber(order.id)}
+          orderLabel={displayOrderNumber(order)}
           pending={mutation.isPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setNoteOpen(false)}

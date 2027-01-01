@@ -4,7 +4,7 @@ import { Link } from "@/lib/navigation";
 import { ArrowRight, CheckCircle2, Eye, ShieldCheck } from "lucide-react";
 import type { Vendor } from "@/lib/catalog";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   computeBusinessFinancials,
   getAccountStatus,
@@ -130,7 +130,7 @@ export function BusinessQuickDrawer({
             {orders.slice(0, 8).map((o) => (
               <Link className="gd-sa-rank-row" to="/dashboard/orders/$id" params={{ id: o.id }} key={o.id}>
                 <div>
-                  <strong>{orderNumber(o.id)}</strong>
+                  <strong>{displayOrderNumber(o)}</strong>
                   <small>{dateLabel(o.created_at)}</small>
                 </div>
                 <OrderBadge order={o} />

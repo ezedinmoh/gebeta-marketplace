@@ -1,7 +1,7 @@
 import { Bike, CheckCircle2, ExternalLink, Eye, Printer, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber } from "@/lib/order-status";
 import {
   canAssignRider,
   canCancelOrder,
@@ -57,7 +57,7 @@ export function downloadOrdersCsv(
     header.map(csvCell).join(","),
     ...rows.map((order) =>
       [
-        orderNumber(order.id),
+        displayOrderNumber(order),
         formatOrderDate(order.created_at),
         customerName(order),
         vendorName(order.shop_id),
@@ -239,10 +239,10 @@ export function buildOrderColumns({
       id: "order",
       label: "Order",
       sortValue: (o) => o.id,
-      exportValue: (o) => orderNumber(o.id),
+      exportValue: (o) => displayOrderNumber(o),
       render: (o) => (
         <>
-          <strong>{orderNumber(o.id)}</strong>
+          <strong>{displayOrderNumber(o)}</strong>
           <small>{orderSourceLabel(o)}</small>
         </>
       ),
@@ -331,7 +331,7 @@ export function buildOrderColumns({
         const label = nextActionLabel(o.status);
         return (
           <ActionMenu
-            label={`Actions for ${orderNumber(o.id)}`}
+            label={`Actions for ${displayOrderNumber(o)}`}
             items={[
               { id: "view", label: "View details", icon: Eye, onSelect: () => onQuickView(o) },
               {

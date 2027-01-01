@@ -265,7 +265,7 @@ export function GrowthBannersTab({
               <button className="gd-secondary" onClick={() => { mutation.mutate({ resource: "banners", action: "update", id: selectedBanner.id, value: "duplicate" }); setSelectedBanner(null); }}>Duplicate</button>
               <button className="gd-secondary" onClick={() => { mutation.mutate({ resource: "banners", action: "update", id: selectedBanner.id, value: "archive" }); setSelectedBanner(null); }}>Archive</button>
               <button className="gd-secondary" onClick={() => { mutation.mutate({ resource: "banners", action: "update", id: selectedBanner.id, value: "schedule" }); setSelectedBanner(null); }}><Clock3 size={13} /> Schedule</button>
-              <button className="gd-primary" onClick={() => { mutation.mutate({ resource: "banners", action: "update", id: selectedBanner.id, value: "publish" }); setSelectedBanner(null); }}>Publish (demo)</button>
+              <button className="gd-primary" onClick={() => { mutation.mutate({ resource: "banners", action: "update", id: selectedBanner.id, value: "publish" }); setSelectedBanner(null); }}>Publish</button>
             </div>
           }
         >
@@ -314,7 +314,7 @@ export function GrowthBannersTab({
                   setShowBannerForm(false);
                 }}
               >
-                Save banner (demo)
+                Save banner
               </button>
             </>
           }

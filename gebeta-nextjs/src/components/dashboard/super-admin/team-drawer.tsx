@@ -84,7 +84,7 @@ export function TeamMemberDrawer({
               ["Access scope", member.accessScope ?? "global"],
               ["Active sessions", member.activeSessions ?? 0],
               ["Failed attempts", member.failedLoginAttempts ?? 0],
-              ["Last login", member.lastLoginAt ? dateLabel(member.lastLoginAt) : "Not recorded (demo)"],
+              ["Last login", member.lastLoginAt ? dateLabel(member.lastLoginAt) : "Not recorded"],
             ]}
           />
 
@@ -129,7 +129,7 @@ export function TeamMemberDrawer({
               disabled={mutation.isPending}
               onClick={() => void mutation.mutateAsync({ resource: "team", action: "update", id: member.id, value: "mfa_toggle" })}
             >
-              <ShieldCheck size={14} aria-hidden="true" /> {member.mfaEnrolled ? "Mark MFA pending" : "Mark MFA enrolled (demo)"}
+              <ShieldCheck size={14} aria-hidden="true" /> {member.mfaEnrolled ? "Mark MFA pending" : "Mark MFA enrolled"}
             </button>
           </SectionPanel>
 

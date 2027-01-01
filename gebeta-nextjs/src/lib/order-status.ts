@@ -16,6 +16,15 @@ export function displayOrderNumber(order: Pick<Order, "id" | "parent_code">) {
   return orderNumber(order.id);
 }
 
+/** Resolves an order ID string against loaded orders so parentCode is always preferred. */
+export function orderNumberForId(
+  id: string,
+  orders: ReadonlyArray<Pick<Order, "id" | "parent_code">>,
+) {
+  const match = orders.find((o) => o.id === id);
+  return match ? displayOrderNumber(match) : orderNumber(id);
+}
+
 /** Reduces whatever a customer typed to the comparable part of an order number. */
 export function normalizeOrderCode(input: string) {
   const code = input.toUpperCase().replace(/[^A-Z0-9-]/g, "");

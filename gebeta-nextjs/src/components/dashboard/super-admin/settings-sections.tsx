@@ -111,7 +111,7 @@ export function SettingsIntegrationsPanel({ data }: { data: SuperAdminPageProps[
                 className="gd-primary"
                 onClick={() => mutation.mutate({ resource: "integrations", action: "update", id: item.id })}
               >
-                Configure (demo)
+                Configure
               </button>
             </div>
           </article>
@@ -157,7 +157,7 @@ export function SettingsSystemPanel({ data }: { data: SuperAdminPageProps["data"
                 })
               }
             >
-              <Wrench size={14} /> {enabled ? "Disable maintenance mode (demo)" : "Enable maintenance mode (demo)"}
+              <Wrench size={14} /> {enabled ? "Disable maintenance mode" : "Enable maintenance mode"}
             </button>
           </div>
         </SectionPanel>
@@ -170,7 +170,7 @@ export function SettingsSystemPanel({ data }: { data: SuperAdminPageProps["data"
                 <div className="gd-sa-attention-row" key={svc.id}>
                   <div style={{ flex: 1 }}>
                     <strong>{svc.label}</strong>
-                    <small>{restricted ? "Under maintenance (demo)" : "Available (demo)"}</small>
+                    <small>{restricted ? "Under maintenance" : "Available"}</small>
                   </div>
                   <Status value={restricted ? "maintenance" : "active"} />
                   <button

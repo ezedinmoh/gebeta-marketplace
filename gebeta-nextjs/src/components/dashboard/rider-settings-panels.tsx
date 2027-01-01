@@ -183,7 +183,7 @@ export function RiderSupportAndAccountPanels({
         <div className="gd-bb-meta-list">
           <div className="gd-bb-meta-row"><span>Terms & Conditions</span><Link to="/terms">Open document</Link></div>
           <div className="gd-bb-meta-row"><span>Privacy & Location Tracking Policy</span><Link to="/privacy">Open document</Link></div>
-          <div className="gd-bb-meta-row"><span>Delivery Partner Agreement</span><small>Platform-managed terms (demo)</small></div>
+          <div className="gd-bb-meta-row"><span>Delivery Partner Agreement</span><small>Platform-managed terms</small></div>
           <div className="gd-bb-meta-row"><span>App version</span><strong>Gebeta Delivery Demo v1.0</strong></div>
         </div>
       </Panel>

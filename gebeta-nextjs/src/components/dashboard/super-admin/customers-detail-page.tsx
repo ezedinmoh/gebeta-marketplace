@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "@/lib/navigation";
 import { ArrowLeft, KeyRound, LogOut, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   computeCustomerMetrics,
   getCustomerSegments,
@@ -142,7 +142,7 @@ export function SuperAdminCustomerDetailPage({
         <SectionPanel title={`Order history (${orders.length})`}>
           {orders.map((o) => (
             <Link className="gd-sa-rank-row" to="/dashboard/orders/$id" params={{ id: o.id }} key={o.id}>
-              <div><strong>{orderNumber(o.id)}</strong><small>{dateLabel(o.created_at)} · {o.zone}</small></div>
+              <div><strong>{displayOrderNumber(o)}</strong><small>{dateLabel(o.created_at)} · {o.zone}</small></div>
               <Status domain="order" value={o.status} />
               <b>{formatPrice(o.subtotal + o.delivery_fee - (o.discount ?? 0))}</b>
             </Link>
@@ -210,10 +210,10 @@ export function SuperAdminCustomerDetailPage({
           <InlineNotice tone="info">Customer passwords are never accessible. Security actions below record local demo events only.</InlineNotice>
           <div className="gd-sa-quick-actions gd-sa-spacer-sm">
             <button type="button" className="gd-secondary" onClick={() => void mutation.mutateAsync({ resource: "customers", action: "update", id: customer.id, value: "reset" })}>
-              <KeyRound size={14} aria-hidden="true" /> Reset password (demo)
+              <KeyRound size={14} aria-hidden="true" /> Reset password
             </button>
             <button type="button" className="gd-sa-danger" onClick={() => void mutation.mutateAsync({ resource: "customers", action: "update", id: customer.id, value: "revoke_sessions" })}>
-              <LogOut size={14} aria-hidden="true" /> Revoke sessions (demo)
+              <LogOut size={14} aria-hidden="true" /> Revoke sessions
             </button>
           </div>
           <div className="gd-sa-inline-form gd-sa-spacer-sm">

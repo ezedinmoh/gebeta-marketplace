@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "@/lib/navigation";
 import { X } from "lucide-react";
 import { formatPrice, type BusinessBranch, type Product, type Vendor } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import type { DashboardData } from "@/services/dashboard/repository";
 import { useDashboardMutation } from "./hooks";
 import { Badge, Empty, OrderBadge } from "./shared";
@@ -305,7 +305,7 @@ export function BranchDetailsDrawer({
                   <tbody>
                     {branchOrders.slice(0, 20).map((o) => (
                       <tr key={o.id}>
-                        <td><strong>{orderNumber(o.id)}</strong></td>
+                        <td><strong>{displayOrderNumber(o)}</strong></td>
                         <td>{formatPrice(o.subtotal)}</td>
                         <td><OrderBadge order={o} /></td>
                         <td><Link to="/dashboard/orders/$id" params={{ id: o.id }}>Open</Link></td>

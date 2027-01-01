@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link } from "@/lib/navigation";
 import { AlertTriangle, CheckCircle2, Flag, MessageSquarePlus, ShieldCheck } from "lucide-react";
-import { orderNumber } from "@/lib/order-status";
+import { orderNumberForId } from "@/lib/order-status";
 import {
   REPORT_REASONS,
   inferReviewTargetType,
@@ -132,7 +132,7 @@ export function ReviewDetailDrawer({
             items={[
               ["Review target", type.toUpperCase()],
               ["Customer", customer ? customer.name : review.customerId],
-              ["Order", review.orderId ? orderNumber(review.orderId) : "Independent platform review"],
+              ["Order", review.orderId ? orderNumberForId(review.orderId, data.orders) : "Independent platform review"],
               ["Business", vendor ? vendor.name : (review.businessId || "—")],
               ["Product", product ? product.name : "—"],
               ["Rider", rider ? rider.name : "—"],

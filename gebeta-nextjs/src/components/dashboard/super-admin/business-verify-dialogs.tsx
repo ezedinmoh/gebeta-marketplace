@@ -76,7 +76,7 @@ export function AddDocumentDialog({
             {LEGAL_DOC_CATEGORIES.map((c) => <option key={c.type} value={c.type}>{c.label}</option>)}
           </select>
         </label>
-        <label>File name (demo)<input value={fileName} onChange={(e) => setFileName(e.target.value)} placeholder="license-2026.pdf" /></label>
+        <label>File name<input value={fileName} onChange={(e) => setFileName(e.target.value)} placeholder="license-2026.pdf" /></label>
         <label>Reference / number<input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="TIN / license ID" /></label>
         <label>Issue date<input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} /></label>
         <label>Expiry date<input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} /></label>
@@ -124,7 +124,7 @@ export function ReviewDocumentDialog({
   return (
     <ModalDialog
       title={`Review · ${doc.label}`}
-      description={`Current version v${doc.version} · ${doc.fileName ?? "No file attached (demo)"}`}
+      description={`Current version v${doc.version} · ${doc.fileName ?? "No file attached"}`}
       pending={mutation.isPending}
       onClose={onClose}
       footer={

@@ -12,7 +12,7 @@ import {
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   deliveryId,
   isDelayedDelivery,
@@ -146,7 +146,7 @@ export function DeliveryMapView({ data }: { data: DashboardData }) {
             setSelectedOrderId(order.id);
             setSelectedRiderId(null);
           })
-          .bindTooltip(`Pickup · ${orderNumber(order.id)}`)
+          .bindTooltip(`Pickup · ${displayOrderNumber(order)}`)
           .addTo(layer);
 
         L.circleMarker([dest.lat, dest.lng], {
@@ -160,7 +160,7 @@ export function DeliveryMapView({ data }: { data: DashboardData }) {
             setSelectedOrderId(order.id);
             setSelectedRiderId(null);
           })
-          .bindTooltip(`${orderNumber(order.id)} · ${resolveDeliveryStatus(order).replaceAll("_", " ")}`)
+          .bindTooltip(`${displayOrderNumber(order)} · ${resolveDeliveryStatus(order).replaceAll("_", " ")}`)
           .addTo(layer);
       });
     }
@@ -357,7 +357,7 @@ export function DeliveryMapView({ data }: { data: DashboardData }) {
               <Status value={resolveDeliveryStatus(selectedOrder)} domain="delivery" />
               <DetailList
                 items={[
-                  ["Order", orderNumber(selectedOrder.id)],
+                  ["Order", displayOrderNumber(selectedOrder)],
                   [
                     "Customer",
                     selectedOrder.checkout?.name ??

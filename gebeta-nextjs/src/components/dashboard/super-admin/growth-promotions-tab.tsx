@@ -124,7 +124,7 @@ export function GrowthPromotionsTab({
         <MetricCard label="Total promotions" value={overview.kpis.totalPromotions} icon={BadgePercent} tone="plum" detail={`${overview.kpis.activePromotions} active now`} />
         <MetricCard label="Scheduled / Expired" value={overview.kpis.scheduledPromotions} icon={Clock3} tone="blue" detail={`${overview.kpis.expiredPromotions} expired`} />
         <MetricCard label="Total redemptions" value={overview.kpis.totalRedemptions} icon={CheckCircle2} tone="green" detail="Across all promo codes" />
-        <MetricCard label="Discount value granted" value={overview.kpis.estimatedDiscountValue} icon={TrendingUp} tone="orange" format={(v) => formatPrice(Math.round(v))} detail="From order discounts (demo)" />
+        <MetricCard label="Discount value granted" value={overview.kpis.estimatedDiscountValue} icon={TrendingUp} tone="orange" format={(v) => formatPrice(Math.round(v))} detail="From order discounts" />
       </div>
 
       <InlineNotice tone="info" title="Confirmed Promotion Policy">
@@ -354,7 +354,7 @@ export function GrowthPromotionsTab({
                         setShowWizard(false);
                       }}
                     >
-                      Publish (demo)
+                      Publish
                     </button>
                   </>
                 )}

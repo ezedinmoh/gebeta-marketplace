@@ -1,6 +1,6 @@
 import { ArrowDownToLine, Bell, Check, ShoppingBag, Wallet } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import { Panel, Stat } from "./shared";
 import { RevenueChart, StatusChart } from "./charts";
 import type { ResourceViewProps } from "./module-props";
@@ -21,7 +21,7 @@ export function ReportsResource({ data, role }: ResourceViewProps) {
       ["Order", "Business", "Status", "Subtotal ETB", "Demo"].map(escapeCsv).join(","),
       ...data.orders.map((order) =>
         [
-          orderNumber(order.id),
+          displayOrderNumber(order),
           data.vendors.find((vendor) => vendor.id === order.shop_id)?.name ?? order.shop_id,
           order.status,
           order.subtotal,

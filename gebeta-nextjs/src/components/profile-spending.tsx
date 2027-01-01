@@ -4,12 +4,12 @@ import { Link } from "@/lib/navigation";
 import { CreditCard, Headphones, CircleHelp, MessageSquare, ChevronRight } from "lucide-react";
 import { ProfileShell, useProfileData } from "./profile-shell";
 import { profileStats } from "@/lib/profile";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { formatOrderDate, orderNumberForId } from "@/lib/order-status";
 import { formatPrice } from "@/lib/catalog";
 import type { Order } from "@/services/types";
 export function TransactionList({orders,filter='all'}:{orders:Order[];filter?:string}) {
  const transactions=placeholderTransactions(orders).filter(t=>!t.refund||orders.some(o=>isPlaceholderOrder(o.id))).filter(t=>filter==='refunds'?t.refund:filter==='chapa'?t.method==='Chapa':filter==='transfer'?t.method==='Direct Bank Transfer':true);
- return <div className="profile-transactions">{transactions.map(t=><Link key={t.id} to="/orders/$id" params={{id:t.orderId}}><span className="profile-transaction-icon"><CreditCard size={20}/></span><div><strong>{t.refund?'Refund':t.method}</strong><small>{orderNumber(t.orderId)} · {formatOrderDate(t.date)}</small><small>{t.refund?'Refund recorded':orders.find(o=>o.id===t.orderId)?.checkout?.paymentStatus==='PAID'?'Paid':'Payment not confirmed'}</small></div><b>{t.refund?'+':'−'}{formatPrice(t.amount)}</b></Link>)}</div>;
+ return <div className="profile-transactions">{transactions.map(t=><Link key={t.id} to="/orders/$id" params={{id:t.orderId}}><span className="profile-transaction-icon"><CreditCard size={20}/></span><div><strong>{t.refund?'Refund':t.method}</strong><small>{orderNumberForId(t.orderId, orders)} · {formatOrderDate(t.date)}</small><small>{t.refund?'Refund recorded':orders.find(o=>o.id===t.orderId)?.checkout?.paymentStatus==='PAID'?'Paid':'Payment not confirmed'}</small></div><b>{t.refund?'+':'−'}{formatPrice(t.amount)}</b></Link>)}</div>;
 }
 export function ProfileSpending() {
   const {orders} = useProfileData(); const stats = profileStats(orders);

@@ -97,7 +97,7 @@ export function OwnerCreatePromoPanel({ vendor, branches, products, onCreated }:
           <button type="button" className="gd-primary" onClick={() => submit(true)}>Submit for Gebeta approval</button>
           <button type="button" className="gd-secondary" onClick={() => submit(false)}>Save as draft</button>
         </div>
-        <p className="gd-bb-note">One promotion per order applies. Owners cannot self-approve discounts or claim platform funding without Gebeta approval (demo).</p>
+        <p className="gd-bb-note">One promotion per order applies. Owners cannot self-approve discounts or claim platform funding without Gebeta approval.</p>
       </div>
     </Panel>
   );

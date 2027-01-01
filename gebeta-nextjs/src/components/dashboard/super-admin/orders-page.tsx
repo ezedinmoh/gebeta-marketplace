@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber, orderNumber } from "@/lib/order-status";
 import {
   DEFAULT_ORDER_FILTERS,
   ORDER_TAB_LABELS,
@@ -377,7 +377,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
       {cancelTarget && (
         <CancelOrderModal
           count={cancelTarget.length}
-          subjectLabel={cancelTarget[0] ? orderNumber(cancelTarget[0].id) : "order"}
+          subjectLabel={cancelTarget[0] ? displayOrderNumber(cancelTarget[0]) : "order"}
           pending={bulkPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setCancelTarget(null)}
@@ -406,7 +406,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
 
       {noteTarget && (
         <AddNoteModal
-          orderLabel={orderNumber(noteTarget.id)}
+          orderLabel={displayOrderNumber(noteTarget)}
           pending={mutation.isPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setNoteTarget(null)}
@@ -479,8 +479,8 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
         <ConfirmDialog
           title={
             receiptDecision.approve
-              ? `Approve receipt for ${orderNumber(receiptDecision.order.id)}?`
-              : `Reject receipt for ${orderNumber(receiptDecision.order.id)}?`
+              ? `Approve receipt for ${displayOrderNumber(receiptDecision.order)}?`
+              : `Reject receipt for ${displayOrderNumber(receiptDecision.order)}?`
           }
           description="Updates the payment verification status for this order in Gebeta."
           confirmLabel={receiptDecision.approve ? "Approve receipt" : "Reject receipt"}

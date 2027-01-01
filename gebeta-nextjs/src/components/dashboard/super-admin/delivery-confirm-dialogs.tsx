@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import { resolveDeliveryStatus } from "@/services/dashboard/delivery-rules";
 import type { Order } from "@/services/types";
 import { ModalDialog } from "./controls";
@@ -121,7 +121,7 @@ export function DeliveryActionConfirmModal({
       <div className="gd-sa-form-stack">
         {error && <InlineNotice tone="danger">{error}</InlineNotice>}
         <div className="gd-sa-detail-list">
-          <div><span>Order</span><strong>{orderNumber(order.id)}</strong></div>
+          <div><span>Order</span><strong>{displayOrderNumber(order)}</strong></div>
           <div><span>Rider</span><strong>{riderName}</strong></div>
           <div><span>Current delivery status</span><Status value={resolveDeliveryStatus(order)} domain="delivery" /></div>
         </div>

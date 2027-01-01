@@ -1,7 +1,7 @@
 import { ArrowRight, Printer } from "lucide-react";
 import { GebetaLogo } from "@/components/gebeta-logo";
 import { formatPrice } from "@/lib/catalog";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber } from "@/lib/order-status";
 import {
   derivePaymentStatus,
   orderGrandTotal,
@@ -28,7 +28,7 @@ export function ReceiptPreviewModal({
 
   return (
     <ModalDialog
-      title={`Receipt · ${orderNumber(order.id)}`}
+      title={`Receipt · ${displayOrderNumber(order)}`}
       description="Printable order summary (demo workspace record)."
       onClose={onClose}
       footer={
@@ -47,7 +47,7 @@ export function ReceiptPreviewModal({
         <div className="gd-sa-receipt-head">
           <GebetaLogo />
           <div>
-            <strong>{orderNumber(order.id)}</strong>
+            <strong>{displayOrderNumber(order)}</strong>
             <small>{formatOrderDate(order.created_at)}</small>
           </div>
         </div>
@@ -134,7 +134,7 @@ export function OrderStatusConfirmDialog({
 }) {
   return (
     <ModalDialog
-      title={`Update ${orderNumber(order.id)}?`}
+      title={`Update ${displayOrderNumber(order)}?`}
       description="Confirm this order lifecycle transition. The change and actor will be recorded in the Activity Log."
       pending={pending}
       onClose={onClose}

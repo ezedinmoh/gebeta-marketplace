@@ -4,7 +4,7 @@ import { Link, useNavigate } from "@/lib/navigation";
 import { ArrowRight, MapPinned, MessageSquare, Star } from "lucide-react";
 import type { Vendor } from "@/lib/catalog";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   canCancelOrder,
   deriveDeliveryStatus,
@@ -104,7 +104,7 @@ export function BusinessOrdersTab({
           getId={(o) => o.id}
           onRowClick={(o) => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } })}
           columns={[
-            { id: "id", label: "Order", sortValue: (o) => o.id, render: (o) => <strong>{orderNumber(o.id)}</strong> },
+            { id: "id", label: "Order", sortValue: (o) => o.id, render: (o) => <strong>{displayOrderNumber(o)}</strong> },
             { id: "branch", label: "Branch", render: (o) => branchNameFor(o) },
             { id: "date", label: "Date", sortValue: (o) => o.created_at, render: (o) => <RelativeTime date={o.created_at} /> },
             {
@@ -125,7 +125,7 @@ export function BusinessOrdersTab({
                 return (
                   <div onClick={(e) => e.stopPropagation()}>
                     <ActionMenu
-                      label={`Actions for ${orderNumber(o.id)}`}
+                      label={`Actions for ${displayOrderNumber(o)}`}
                       items={[
                         { id: "view", label: "View order details", onSelect: () => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } }) },
                         ...(next ? [{ id: "advance", label: nextActionLabel(o.status) ?? `Mark ${next}`, onSelect: () => void advance(o, next) }] : []),
@@ -146,7 +146,7 @@ export function BusinessOrdersTab({
       {cancelOrder && (
         <CancelOrderModal
           count={1}
-          subjectLabel={orderNumber(cancelOrder.id)}
+          subjectLabel={displayOrderNumber(cancelOrder)}
           pending={mutation.isPending}
           onClose={() => setCancelOrder(null)}
           onConfirm={(reason, explanation) => {
@@ -164,7 +164,7 @@ export function BusinessOrdersTab({
       )}
       {noteOrder && (
         <AddNoteModal
-          orderLabel={orderNumber(noteOrder.id)}
+          orderLabel={displayOrderNumber(noteOrder)}
           pending={mutation.isPending}
           onClose={() => setNoteOrder(null)}
           onConfirm={(text) => {
@@ -245,7 +245,7 @@ export function BusinessDeliveryTab({
             return (
               <Link className="gd-sa-rank-row" to="/dashboard/orders/$id" params={{ id: o.id }} key={o.id}>
                 <div>
-                  <strong>{orderNumber(o.id)}</strong>
+                  <strong>{displayOrderNumber(o)}</strong>
                   <small>Pickup: {branchPickupFor(o)} · {rider ? rider.name : "Unassigned"} · {o.zone}</small>
                 </div>
                 <Status domain="delivery" value={resolveDeliveryStatus(o)} />

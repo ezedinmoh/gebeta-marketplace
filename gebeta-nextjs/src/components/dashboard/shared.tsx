@@ -3,7 +3,7 @@ import { Link } from "@/lib/navigation";
 import { ArrowUpRight, ChevronRight, Package, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Order } from "@/services/types";
-import { statusBadge, orderNumber } from "@/lib/order-status";
+import { statusBadge, displayOrderNumber } from "@/lib/order-status";
 import { formatPrice } from "@/lib/catalog";
 import type { DashboardData } from "@/services/dashboard/repository";
 export function Badge({ status }: { status: string }) {
@@ -83,7 +83,7 @@ export function OrderList({
             <div className="gd-row-main">
               {shop?.cover ? <img src={shop.cover} alt="" /> : <Package size={24} />}
               <div>
-                <strong>{orderNumber(o.id)}</strong>
+                <strong>{displayOrderNumber(o)}</strong>
                 <small>
                   {o.demo
                     ? "Demo Customer"

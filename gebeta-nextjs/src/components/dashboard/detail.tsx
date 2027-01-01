@@ -6,7 +6,7 @@ import { ArrowLeft, Phone, MapPin, CheckCircle2, ArrowRight, Send } from "lucide
 import { dashboardQuery } from "@/services/dashboard/repository";
 import type { Resource } from "@/services/dashboard/types";
 import { Panel, OrderBadge, OrderList, Badge, DemoBadge, Empty } from "./shared";
-import { orderNumber, trackingSteps, trackingStage } from "@/lib/order-status";
+import { displayOrderNumber, trackingSteps, trackingStage } from "@/lib/order-status";
 import { formatPrice } from "@/lib/catalog";
 import { useDashboardMutation } from "./hooks";
 import { ActionForm } from "./forms";
@@ -63,7 +63,7 @@ export function DetailPage({ resource, id }: { resource: Resource; id: string })
         </Link>
         <div className="gd-page-heading">
           <div>
-            <h1>{orderNumber(order.id)}</h1>
+            <h1>{displayOrderNumber(order)}</h1>
             <p>
               {new Date(order.created_at).toLocaleString()} · {shop?.name}
             </p>

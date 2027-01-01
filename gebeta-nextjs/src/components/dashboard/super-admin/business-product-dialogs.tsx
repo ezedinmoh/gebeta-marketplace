@@ -145,7 +145,7 @@ export function BusinessProductEditorDialog({
             <option value="out_of_stock">Out of stock</option>
           </select>
         </label>
-        <label>Image preset (demo)
+        <label>Image preset
           <select value={image} onChange={(e) => setImage(e.target.value)}>
             {PRODUCT_IMAGES.map((img) => <option key={img.value} value={img.value}>{img.label}</option>)}
           </select>

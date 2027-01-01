@@ -4,7 +4,7 @@ import { Link } from "@/lib/navigation";
 import { Bike, MapPin } from "lucide-react";
 import type { DashboardData } from "@/services/dashboard/repository";
 import { Panel, Empty, OrderBadge, DemoBadge } from "./shared";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import { useDashboardMutation } from "./hooks";
 import { can } from "@/services/dashboard/policy";
 import { DeliveryMap } from "@/components/delivery-map";
@@ -83,7 +83,7 @@ export function DeliveryBoard({
                   .map((o) => (
                     <div className="gd-dispatch-card" key={o.id}>
                       <Link to="/dashboard/orders/$id" params={{ id: o.id }}>
-                        <strong>{orderNumber(o.id)}</strong>
+                        <strong>{displayOrderNumber(o)}</strong>
                         <small>{data.vendors.find((v) => v.id === o.shop_id)?.name}</small>
                         <OrderBadge order={o} />
                         {o.demo && <DemoBadge />}
@@ -146,7 +146,7 @@ export function DeliveryBoard({
             </div>
             {selectedOrder && (
               <div className="gd-record-row">
-                <strong>{orderNumber(selectedOrder.id)}</strong>
+                <strong>{displayOrderNumber(selectedOrder)}</strong>
                 <span>
                   {data.riders.find((r) => r.id === selectedOrder.rider_id)?.name ??
                     "Awaiting rider"}

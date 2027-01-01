@@ -233,7 +233,7 @@ export function BusinessOwnerDashboard({ data }: { data: DashboardData }) {
           <span className="gd-bo-delta">
             {metrics.customerInsights.totalReviews > 0
               ? `${metrics.customerInsights.totalReviews} review(s)`
-              : "Store profile rating (demo)"}
+              : "Store profile rating"}
           </span>
         </Link>
       </section>

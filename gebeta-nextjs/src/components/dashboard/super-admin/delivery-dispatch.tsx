@@ -1,7 +1,7 @@
 "use client";
 import { Link } from "@/lib/navigation";
 import { AlertTriangle, Bike, Clock3, MapPin, RotateCcw } from "lucide-react";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import {
   MAX_RIDER_WORKLOAD,
   deliveryId,
@@ -65,7 +65,7 @@ export function DeliveryDispatchView({
               <div className="gd-sa-exception-row" key={`wait-${order.id}`}>
                 <Clock3 size={16} aria-hidden="true" />
                 <div>
-                  <strong>{orderNumber(order.id)} waiting too long</strong>
+                  <strong>{displayOrderNumber(order)} waiting too long</strong>
                   <small>{order.zone} · Unassigned</small>
                 </div>
                 <button type="button" className="gd-primary" onClick={() => onAssignOrder(order)}>
@@ -77,7 +77,7 @@ export function DeliveryDispatchView({
               <div className="gd-sa-exception-row" key={`unavail-${order.id}`}>
                 <AlertTriangle size={16} aria-hidden="true" />
                 <div>
-                  <strong>{orderNumber(order.id)} · rider unavailable</strong>
+                  <strong>{displayOrderNumber(order)} · rider unavailable</strong>
                   <small>
                     {data.riders.find((r) => r.id === order.rider_id)?.name ?? "Rider"} is offline or inactive
                   </small>
@@ -91,7 +91,7 @@ export function DeliveryDispatchView({
               <div className="gd-sa-exception-row" key={`delay-${order.id}`}>
                 <AlertTriangle size={16} aria-hidden="true" />
                 <div>
-                  <strong>{orderNumber(order.id)} delayed</strong>
+                  <strong>{displayOrderNumber(order)} delayed</strong>
                   <small>{order.issue ?? `${order.zone} · Past ETA window`}</small>
                 </div>
                 <button type="button" className="gd-secondary" onClick={() => onSelectOrder(order)}>
@@ -103,7 +103,7 @@ export function DeliveryDispatchView({
               <div className="gd-sa-exception-row" key={`fail-${order.id}`}>
                 <RotateCcw size={16} aria-hidden="true" />
                 <div>
-                  <strong>{orderNumber(order.id)} failed attempt</strong>
+                  <strong>{displayOrderNumber(order)} failed attempt</strong>
                   <small>{order.deliveryFailedReason ?? "Ready to review & retry"}</small>
                 </div>
                 <button type="button" className="gd-primary" onClick={() => onRetryOrder(order)}>
@@ -133,7 +133,7 @@ export function DeliveryDispatchView({
                 <article className="gd-sa-dcard" key={order.id}>
                   <div className="gd-sa-dcard-head">
                     <button type="button" className="gd-text-btn" onClick={() => onSelectOrder(order)}>
-                      <strong>{orderNumber(order.id)}</strong>
+                      <strong>{displayOrderNumber(order)}</strong>
                     </button>
                     <Status value="unassigned" domain="delivery" />
                   </div>
@@ -209,7 +209,7 @@ export function DeliveryDispatchView({
                 <article className={`gd-sa-dcard ${isLate ? "is-late" : ""}`} key={order.id}>
                   <div className="gd-sa-dcard-head">
                     <button type="button" className="gd-text-btn" onClick={() => onSelectOrder(order)}>
-                      <strong>{orderNumber(order.id)}</strong>
+                      <strong>{displayOrderNumber(order)}</strong>
                     </button>
                     <Status value={resolveDeliveryStatus(order)} domain="delivery" />
                   </div>

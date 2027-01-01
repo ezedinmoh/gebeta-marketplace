@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Download, Printer, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import { resolveOrderBranchId } from "@/services/dashboard/business-dashboard-metrics";
 import {
   computeBusinessOrderMetrics,
@@ -79,7 +79,7 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
   function exportCsv(list: Order[]) {
     const header = ["Order ID", "Customer", "Branch", "Items", "Total (ETB)", "Payment", "Date", "Status"];
     const body = list.map((o) => [
-      orderNumber(o.id),
+      displayOrderNumber(o),
       o.demo ? "Demo Customer" : (o.checkout?.name ?? "Guest"),
       branchName(o),
       o.items.reduce((s, i) => s + i.quantity, 0),
@@ -242,7 +242,7 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
             {activeNew.length ? activeNew.map((o) => (
               <div key={o.id} className={`gd-bo-ord-card ${isWaitingTooLongOrder(o, nowMs) ? "is-danger" : ""}`}>
                 <div className="gd-bo-ord-card-top">
-                  <div><strong>{orderNumber(o.id)}</strong><small>{branchName(o)} · Waiting {elapsedMinutes(o.created_at, nowMs)}m</small></div>
+                  <div><strong>{displayOrderNumber(o)}</strong><small>{branchName(o)} · Waiting {elapsedMinutes(o.created_at, nowMs)}m</small></div>
                   <strong>{formatPrice(orderGrandTotal(o))}</strong>
                 </div>
                 <small>{o.items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}</small>
@@ -258,7 +258,7 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
             {activePrep.length ? activePrep.map((o) => (
               <div key={o.id} className={`gd-bo-ord-card ${isPrepDelayedOrder(o, nowMs) ? "is-warn" : ""}`}>
                 <div className="gd-bo-ord-card-top">
-                  <div><strong>{orderNumber(o.id)}</strong><small>{branchName(o)} · {elapsedMinutes(o.status_times?.accepted ?? o.created_at, nowMs)}m in prep</small></div>
+                  <div><strong>{displayOrderNumber(o)}</strong><small>{branchName(o)} · {elapsedMinutes(o.status_times?.accepted ?? o.created_at, nowMs)}m in prep</small></div>
                   <strong>{formatPrice(orderGrandTotal(o))}</strong>
                 </div>
                 <div className="gd-bb-card-actions">
@@ -273,7 +273,7 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
             {activeReady.length ? activeReady.map((o) => (
               <div key={o.id} className="gd-bo-ord-card">
                 <div className="gd-bo-ord-card-top">
-                  <div><strong>{orderNumber(o.id)}</strong><small>{branchName(o)} · Rider: {data.riders.find((r) => r.id === o.rider_id)?.name ?? "Awaiting dispatch"}</small></div>
+                  <div><strong>{displayOrderNumber(o)}</strong><small>{branchName(o)} · Rider: {data.riders.find((r) => r.id === o.rider_id)?.name ?? "Awaiting dispatch"}</small></div>
                   <OrderBadge order={o} />
                 </div>
                 <button type="button" className="gd-secondary" onClick={() => setActiveOrderId(o.id)}>View details</button>
@@ -285,7 +285,7 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
             {activeTransit.length ? activeTransit.map((o) => (
               <div key={o.id} className="gd-bo-ord-card">
                 <div className="gd-bo-ord-card-top">
-                  <div><strong>{orderNumber(o.id)}</strong><small>{branchName(o)} · Rider: {data.riders.find((r) => r.id === o.rider_id)?.name ?? "Assigned"}</small></div>
+                  <div><strong>{displayOrderNumber(o)}</strong><small>{branchName(o)} · Rider: {data.riders.find((r) => r.id === o.rider_id)?.name ?? "Assigned"}</small></div>
                   <OrderBadge order={o} />
                 </div>
                 <button type="button" className="gd-secondary" onClick={() => setActiveOrderId(o.id)}>Track progress</button>
@@ -331,9 +331,9 @@ export function BusinessOwnerOrdersPage({ data }: { data: DashboardData }) {
                   {rows.slice(0, 60).map((o) => (
                     <tr key={o.id}>
                       {section === "all" && (
-                        <td><input type="checkbox" checked={selectedIds.has(o.id)} onChange={() => toggleRow(o.id)} aria-label={`Select ${orderNumber(o.id)}`} /></td>
+                        <td><input type="checkbox" checked={selectedIds.has(o.id)} onChange={() => toggleRow(o.id)} aria-label={`Select ${displayOrderNumber(o)}`} /></td>
                       )}
-                      <td><strong>{orderNumber(o.id)}</strong></td>
+                      <td><strong>{displayOrderNumber(o)}</strong></td>
                       <td>{o.demo ? "Demo Customer" : (o.checkout?.name ?? "Guest")}</td>
                       <td>{branchName(o)}</td>
                       <td>{o.items.reduce((s, i) => s + i.quantity, 0)}</td>

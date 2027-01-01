@@ -133,7 +133,7 @@ export function GrowthCampaignsTab({
                       Cancel
                     </button>
                   </div>
-                ) : <small>{b.status === "cancelled" ? "Cancelled" : "Sent (demo)"}</small>,
+                ) : <small>{b.status === "cancelled" ? "Cancelled" : "Sent"}</small>,
               },
             ]}
           />
@@ -154,7 +154,7 @@ export function GrowthCampaignsTab({
               <button className="gd-secondary" onClick={() => { mutation.mutate({ resource: "campaigns", action: "update", id: selectedCampaign.id, value: "completed" }); setSelectedCampaign(null); }}>Complete</button>
               <button className="gd-secondary" onClick={() => { mutation.mutate({ resource: "campaigns", action: "update", id: selectedCampaign.id, value: "cancelled" }); setSelectedCampaign(null); }}>Cancel</button>
               <button className="gd-primary" onClick={() => { mutation.mutate({ resource: "campaigns", action: "update", id: selectedCampaign.id, value: selectedCampaign.status === "scheduled" ? "paused" : "scheduled" }); setSelectedCampaign(null); }}>
-                <Pencil size={13} /> {selectedCampaign.status === "scheduled" ? "Pause" : "Schedule (demo)"}
+                <Pencil size={13} /> {selectedCampaign.status === "scheduled" ? "Pause" : "Schedule"}
               </button>
             </div>
           }

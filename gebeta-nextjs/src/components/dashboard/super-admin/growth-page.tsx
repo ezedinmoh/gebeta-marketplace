@@ -53,7 +53,7 @@ export function SuperAdminGrowthPage({
     <div className="gd-sa-page-stack">
       <PageHeader
         title="Growth"
-        description="Manage promotions, targeted campaigns & broadcasts, banners, and Flutter home screen content from one unified workspace (Demo)."
+        description="Manage promotions, targeted campaigns & broadcasts, banners, and Flutter home screen content from one unified workspace."
         actions={
           <LoadingButton className="gd-secondary" pending={refresh.isPending} onClick={() => refresh.mutate()}>
             <RefreshCw size={14} /> Refresh
@@ -85,7 +85,7 @@ export function SuperAdminGrowthPage({
           <div className="gd-sa-grid-4">
             <MetricCard label="Active promotions" value={overview.kpis.activePromotions} icon={BadgePercent} tone="green" detail={`${overview.kpis.totalPromotions} total · ${overview.kpis.scheduledPromotions} scheduled`} />
             <MetricCard label="Coupon redemptions" value={overview.kpis.totalRedemptions} icon={CheckCircle2} tone="plum" detail={`${formatPrice(overview.kpis.estimatedDiscountValue)} order discounts`} />
-            <MetricCard label="Active campaigns" value={overview.kpis.activeCampaigns} icon={Megaphone} tone="blue" detail={`${overview.kpis.broadcastsSent} broadcast(s) sent (demo)`} />
+            <MetricCard label="Active campaigns" value={overview.kpis.activeCampaigns} icon={Megaphone} tone="blue" detail={`${overview.kpis.broadcastsSent} broadcast(s) sent`} />
             <MetricCard label="Published banners" value={overview.kpis.publishedBanners} icon={ImageIcon} tone="orange" detail={`${overview.kpis.visibleHomeSections} visible home sections`} />
           </div>
 

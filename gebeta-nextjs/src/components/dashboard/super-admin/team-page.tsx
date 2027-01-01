@@ -273,7 +273,7 @@ export function SuperAdminTeamPage({ data }: SuperAdminPageProps) {
                 </div>
                 {inv.status === "pending" && (
                   <div className="gd-sa-badge-row">
-                    <button type="button" className="gd-secondary" onClick={() => void mutation.mutateAsync({ resource: "team", action: "update", id: inv.id, value: "inv_accept" })}>Accept (demo)</button>
+                    <button type="button" className="gd-secondary" onClick={() => void mutation.mutateAsync({ resource: "team", action: "update", id: inv.id, value: "inv_accept" })}>Accept</button>
                     <button type="button" className="gd-secondary" onClick={() => void mutation.mutateAsync({ resource: "team", action: "update", id: inv.id, value: "inv_resend" })}>Extend 7d</button>
                     <button type="button" className="gd-sa-danger" onClick={() => void mutation.mutateAsync({ resource: "team", action: "update", id: inv.id, value: "inv_revoke" })}>Revoke</button>
                   </div>
@@ -328,7 +328,7 @@ export function SuperAdminTeamPage({ data }: SuperAdminPageProps) {
             <>
               <button type="button" className="gd-secondary" onClick={() => setShowInvite(false)}>Cancel</button>
               <LoadingButton className="gd-primary" pending={mutation.isPending} disabled={invName.trim().length < 2 || !invEmail.includes("@")} onClick={() => void sendInvite()}>
-                Send invite (demo)
+                Send invite
               </LoadingButton>
             </>
           }

@@ -182,7 +182,7 @@ export function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
   return (
     <ModalDialog
       title="Add customer account (admin)"
-      description="Creates a local demo customer record. No welcome email or SMS is sent."
+      description="Creates a new customer record in Gebeta."
       pending={mutation.isPending}
       onClose={onClose}
       footer={

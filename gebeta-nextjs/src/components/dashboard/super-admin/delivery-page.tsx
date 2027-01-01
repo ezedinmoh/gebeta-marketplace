@@ -15,7 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { formatOrderDate, displayOrderNumber } from "@/lib/order-status";
 import {
   DEFAULT_DELIVERY_FILTERS,
   DELIVERY_TABS,
@@ -82,7 +82,7 @@ function exportDeliveriesCsv(
     ...rows.map((order) =>
       [
         deliveryId(order.id),
-        orderNumber(order.id),
+        displayOrderNumber(order),
         customerName(order),
         vendorName(order.shop_id),
         vendorName(order.shop_id),
@@ -208,7 +208,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
       sortValue: (o) => o.id,
       render: (o) => (
         <>
-          <strong>{orderNumber(o.id)}</strong>
+          <strong>{displayOrderNumber(o)}</strong>
           <small>{deliveryId(o.id)}</small>
         </>
       ),
@@ -502,7 +502,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
 
       {noteTarget && (
         <AddDeliveryNoteModal
-          orderLabel={orderNumber(noteTarget.id)}
+          orderLabel={displayOrderNumber(noteTarget)}
           pending={mutation.isPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setNoteTarget(null)}

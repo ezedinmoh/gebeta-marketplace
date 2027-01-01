@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Filter, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { orderNumber } from "@/lib/order-status";
+import { orderNumberForId } from "@/lib/order-status";
 import {
   defaultReviewFilters,
   enrichReviewsWithDemoTargets,
@@ -224,7 +224,7 @@ export function SuperAdminReviewsPage({ data }: SuperAdminPageProps) {
                   const prod = r.productId ? data.products.find((p) => p.id === r.productId)?.name : undefined;
                   const rd = r.riderId ? data.riders.find((item) => item.id === r.riderId)?.name : undefined;
                   const biz = data.vendors.find((v) => v.id === r.businessId)?.name ?? "Gebeta";
-                  return <><strong>{prod ?? rd ?? biz}</strong><small>{r.orderId ? orderNumber(r.orderId) : "Independent"}</small></>;
+                  return <><strong>{prod ?? rd ?? biz}</strong><small>{r.orderId ? orderNumberForId(r.orderId, data.orders) : "Independent"}</small></>;
                 },
               },
               {
