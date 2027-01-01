@@ -233,7 +233,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       // For Chapa orders, initialize hosted checkout through Gebeta's shared backend and redirect.
       if (_draft.method == 'Chapa' && checkoutId != null) {
-        final returnUrl = kIsWeb ? '${Uri.base.origin}/#/order-placed/$targetOrderId' : null;
+        final returnUrl = kIsWeb
+            ? '${Uri.base.origin}/#/order-placed/$targetOrderId'
+            : 'https://gebetamarket.vercel.app/checkout/chapa-return?checkoutId=$checkoutId&source=app';
         final chapaInit = await GebetaRepository.instance.initializeChapaWithApi(
           checkoutId: checkoutId,
           returnUrl: returnUrl,

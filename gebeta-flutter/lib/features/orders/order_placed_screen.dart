@@ -127,7 +127,9 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       _chapaMessage = '';
     });
     try {
-      final returnUrl = kIsWeb ? '${Uri.base.origin}/#/order-placed/${order.id}' : null;
+      final returnUrl = kIsWeb
+          ? '${Uri.base.origin}/#/order-placed/${order.id}'
+          : 'https://gebetamarket.vercel.app/checkout/chapa-return?checkoutId=$checkoutId&source=app';
       final init = await GebetaRepository.instance.initializeChapaWithApi(
         checkoutId: checkoutId,
         returnUrl: returnUrl,

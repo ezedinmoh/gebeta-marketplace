@@ -22,6 +22,10 @@ function ChapaReturnContent() {
   const params = useSearchParams();
   const checkoutId = params.get("checkoutId") ?? "";
   const txRef = params.get("tx_ref") ?? params.get("trx_ref") ?? "";
+  const fromApp = params.get("source") === "app";
+  const appDeepLink = checkoutId
+    ? `gebeta://order-placed/${encodeURIComponent(checkoutId)}`
+    : "gebeta://orders";
 
   const [state, setState] = useState<VerifyState>({
     loading: true,
@@ -67,8 +71,12 @@ function ChapaReturnContent() {
   }, [checkoutId, txRef]);
 
   useEffect(() => {
+    if (fromApp && checkoutId) {
+      window.location.href = appDeepLink;
+      return;
+    }
     void verify();
-  }, [verify]);
+  }, [fromApp, checkoutId, appDeepLink, verify]);
 
   const isPaid = state.status === "PAID";
   const isPending = state.status === "PENDING";
@@ -112,7 +120,12 @@ function ChapaReturnContent() {
             <p style={{ fontWeight: 700, marginBottom: 20 }}>{formatPrice(state.amount)}</p>
           )}
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-            {!isPaid && (
+            {fromApp && (
+              <a className="journey-primary" href={appDeepLink}>
+                Open Gebeta App
+              </a>
+            )}
+            {!fromApp && !isPaid && (
               <button
                 type="button"
                 className="journey-secondary"
