@@ -85,12 +85,32 @@ export function SuperAdminOrderDetailPage({
   }, [cancelOpen, assignOpen, noteOpen, refundOpen, nextStatusConfirm]);
 
   const vendor = data.vendors.find((item) => item.id === order.shop_id);
+  const siblings = order.checkout_id
+    ? data.orders.filter((item) => item.checkout_id === order.checkout_id)
+    : order.parent_code
+      ? data.orders.filter((item) => item.parent_code === order.parent_code)
+      : [order];
+  const isMultiSeller = siblings.length > 1;
+  const combinedSubtotal = isMultiSeller
+    ? siblings.reduce((sum, s) => sum + (s.subtotal ?? 0), 0)
+    : order.subtotal;
+  const combinedDeliveryFee = isMultiSeller
+    ? siblings.reduce((sum, s) => sum + (s.delivery_fee ?? 0), 0)
+    : order.delivery_fee;
+  const combinedDiscount = isMultiSeller
+    ? siblings.reduce((sum, s) => sum + (s.discount ?? 0), 0)
+    : order.discount ?? 0;
+  const total = isMultiSeller
+    ? combinedSubtotal + combinedDeliveryFee - combinedDiscount
+    : orderGrandTotal(order);
+  const sellerNamesLabel = isMultiSeller
+    ? Array.from(new Set(siblings.map((s) => data.vendors.find((v) => v.id === s.shop_id)?.name ?? s.shop_id))).join(", ")
+    : vendor?.name ?? order.shop_id;
   const customer = data.accounts.find((item) => item.id === order.customer_id);
   const rider = data.riders.find((item) => item.id === order.rider_id);
   const refund = data.refunds.find((item) => item.orderId === order.id);
   const paymentStatus = derivePaymentStatus(order);
   const deliveryStatus = deriveDeliveryStatus(order);
-  const total = orderGrandTotal(order);
   const nextStatus = nextOrderStatus(order.status);
   const nextLabel = nextActionLabel(order.status);
   const stage = trackingStage(order);
@@ -109,7 +129,7 @@ export function SuperAdminOrderDetailPage({
       <PageHeader
         eyebrow="ORDER DETAILS"
         title={displayOrderNumber(order)}
-        description={`Placed ${formatOrderDate(order.created_at)} · ${vendor?.name ?? order.shop_id} · ${orderSourceLabel(order)}`}
+        description={`Placed ${formatOrderDate(order.created_at)} · ${sellerNamesLabel} · ${orderSourceLabel(order)}`}
         actions={
           <>
             <button type="button" className="gd-secondary" onClick={() => setReceiptOpen(true)}>
@@ -159,7 +179,7 @@ export function SuperAdminOrderDetailPage({
             <DetailList
               items={[
                 ["Customer", order.checkout?.name ?? customer?.name ?? "Guest customer"],
-                ["Business", vendor?.name ?? order.shop_id],
+                [isMultiSeller ? `Businesses (${siblings.length})` : "Business", sellerNamesLabel],
                 ["Order total", formatPrice(total)],
                 ["Payment reference", paymentReference(order)],
               ]}
@@ -171,33 +191,96 @@ export function SuperAdminOrderDetailPage({
       <div className="gd-sa-grid-2-wide">
         <div className="gd-sa-page-stack">
           {/* Section 2 — Items and pricing */}
-          <SectionPanel title="Items & pricing">
-            <div className="gd-sa-item-list">
-              {order.items.map((item, idx) => {
-                const product = data.products.find((entry) => entry.id === item.productId);
-                return (
-                  <div className="gd-sa-item-row" key={`${item.productId}-${item.size}-${idx}`}>
-                    <SafeImage
-                      className="gd-thumb"
-                      src={product?.image ?? vendor?.cover}
-                      alt={item.name}
-                    />
-                    <div>
-                      <strong>{item.name}</strong>
-                      <small>
-                        Variation: {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
-                      </small>
+          <SectionPanel title={isMultiSeller ? `Items & pricing (${siblings.length} sellers)` : "Items & pricing"}>
+            {isMultiSeller ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {siblings.map((sib) => {
+                  const sibVendor = data.vendors.find((entry) => entry.id === sib.shop_id);
+                  return (
+                    <div
+                      key={sib.id}
+                      style={{
+                        padding: 12,
+                        borderRadius: 12,
+                        border: "1px solid var(--gd-line, #efe8f1)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <div>
+                          <strong>{sibVendor?.name ?? sib.shop_id}</strong>
+                          <small style={{ marginLeft: 8, opacity: 0.72 }}>
+                            Subtotal: {formatPrice(sib.subtotal)}
+                          </small>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <Status value={sib.status} domain="order" />
+                          {sibVendor && (
+                            <Link
+                              className="gd-text-btn"
+                              to="/dashboard/businesses/$id"
+                              params={{ id: sibVendor.id }}
+                            >
+                              Profile <ArrowRight size={13} aria-hidden="true" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                      <div className="gd-sa-item-list">
+                        {sib.items.map((item, idx) => {
+                          const product = data.products.find((entry) => entry.id === item.productId);
+                          return (
+                            <div className="gd-sa-item-row" key={`${sib.id}-${item.productId}-${item.size}-${idx}`}>
+                              <SafeImage
+                                className="gd-thumb"
+                                src={product?.image ?? sibVendor?.cover}
+                                alt={item.name}
+                              />
+                              <div>
+                                <strong>{item.name}</strong>
+                                <small>
+                                  Variation: {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
+                                </small>
+                              </div>
+                              <b>{formatPrice(item.unitPrice * item.quantity)}</b>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <b>{formatPrice(item.unitPrice * item.quantity)}</b>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="gd-sa-item-list">
+                {order.items.map((item, idx) => {
+                  const product = data.products.find((entry) => entry.id === item.productId);
+                  return (
+                    <div className="gd-sa-item-row" key={`${item.productId}-${item.size}-${idx}`}>
+                      <SafeImage
+                        className="gd-thumb"
+                        src={product?.image ?? vendor?.cover}
+                        alt={item.name}
+                      />
+                      <div>
+                        <strong>{item.name}</strong>
+                        <small>
+                          Variation: {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
+                        </small>
+                      </div>
+                      <b>{formatPrice(item.unitPrice * item.quantity)}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div className="gd-sa-price-breakdown">
-              <div><span>Subtotal</span><strong>{formatPrice(order.subtotal)}</strong></div>
-              <div><span>Delivery fee</span><strong>{formatPrice(order.delivery_fee)}</strong></div>
-              {order.discount ? (
-                <div><span>Discount</span><strong>−{formatPrice(order.discount)}</strong></div>
+              <div><span>Subtotal</span><strong>{formatPrice(combinedSubtotal)}</strong></div>
+              <div><span>Delivery fee</span><strong>{formatPrice(combinedDeliveryFee)}</strong></div>
+              {combinedDiscount ? (
+                <div><span>Discount</span><strong>−{formatPrice(combinedDiscount)}</strong></div>
               ) : null}
               <div className="is-grand"><span>Grand total</span><strong>{formatPrice(total)}</strong></div>
             </div>
