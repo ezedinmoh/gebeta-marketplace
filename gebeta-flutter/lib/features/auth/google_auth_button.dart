@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,7 +38,8 @@ class _GoogleAuthButtonState extends State<GoogleAuthButton> {
     try {
       final signIn = GoogleSignIn(
         scopes: const ['email', 'profile'],
-        serverClientId: AppConfig.googleServerClientId,
+        clientId: kIsWeb ? AppConfig.googleServerClientId : null,
+        serverClientId: kIsWeb ? null : AppConfig.googleServerClientId,
       );
       final googleUser = await signIn.signIn();
       if (googleUser == null) {
