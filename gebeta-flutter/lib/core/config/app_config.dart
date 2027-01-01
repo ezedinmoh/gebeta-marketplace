@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// App-wide constants and storage keys matching Expo's config.ts.
 class AppConfig {
   static const String appName = 'Gebeta';
@@ -7,15 +5,12 @@ class AppConfig {
   static const String _envApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   /// Shared backend API base URL. Override with:
-  /// `--dart-define=API_BASE_URL=http://localhost:3000/api/v1`
-  /// Defaults to `10.0.2.2` only on Android emulators, and `127.0.0.1`
-  /// on Linux/macOS/Windows/Web so desktop & web connect directly.
+  /// `--dart-define=API_BASE_URL=http://127.0.0.1:3000/api/v1`
+  /// Defaults to the live Vercel production backend so Android APKs, Linux,
+  /// and Web all connect reliably without local network or IPv6 issues.
   static String get apiBaseUrl {
     if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000/api/v1';
-    }
-    return 'http://127.0.0.1:3000/api/v1';
+    return 'https://gebeta-marketplace-one.vercel.app/api/v1';
   }
 
   /// Google OAuth Web Client ID used as `serverClientId` so the returned

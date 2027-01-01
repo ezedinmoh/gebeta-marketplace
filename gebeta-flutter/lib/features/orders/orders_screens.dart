@@ -526,6 +526,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
   Timer? _pollTimer;
   CheckoutTrackingSnapshot? _snapshot;
   bool _loadingSnapshot = false;
+  String? _snapshotError;
   bool _appResumed = true;
 
   @override
@@ -554,7 +555,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
 
   Future<void> _fetchSnapshot() async {
     if (_loadingSnapshot) return;
-    setState(() => _loadingSnapshot = true);
+    setState(() {
+      _loadingSnapshot = true;
+      _snapshotError = null;
+    });
     try {
       final res = await GebetaRepository.instance.getOrderTrackingFromApi(widget.orderId);
       final raw = res['tracking'];
@@ -563,8 +567,10 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
           _snapshot = CheckoutTrackingSnapshot.fromJson(raw);
         });
       }
-    } catch (_) {
-      // Keep local/demo fallback when offline or viewing an unauthenticated demo order.
+    } catch (e) {
+      if (mounted && _snapshot == null) {
+        setState(() => _snapshotError = e.toString().replaceFirst('Exception: ', ''));
+      }
     } finally {
       if (mounted) setState(() => _loadingSnapshot = false);
     }
@@ -804,6 +810,43 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
   Widget build(BuildContext context) {
     if (_snapshot != null) {
       return _buildServerSnapshotView(context, _snapshot!);
+    }
+    if (_loadingSnapshot) {
+      return JourneyFrame(
+        title: 'Live Tracking',
+        backLabel: 'Back to order history',
+        onBack: () => context.canPop() ? context.pop() : context.go('/orders'),
+        activeTab: 'orders',
+        children: const [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 72),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ],
+      );
+    }
+    if (_snapshotError != null) {
+      return JourneyFrame(
+        title: 'Live Tracking',
+        backLabel: 'Back to order history',
+        onBack: () => context.canPop() ? context.pop() : context.go('/orders'),
+        activeTab: 'orders',
+        action: GebetaIconCircleButton(
+          icon: LucideIcons.refreshCw,
+          label: 'Retry tracking',
+          onPressed: _fetchSnapshot,
+        ),
+        children: [
+          GebetaEmptyCard(
+            title: 'Could not load live tracking',
+            body: _snapshotError!,
+            action: GebetaPrimaryButton(
+              label: 'Retry',
+              onPressed: _fetchSnapshot,
+            ),
+          ),
+        ],
+      );
     }
     final ordersState = context.watch<GebetaOrdersState>();
     final catalog = context.watch<GebetaCatalogState>();
