@@ -269,11 +269,9 @@ class CatalogFilters {
 List<Product> filterProducts(CatalogFilters filters, List<Product> source, List<Vendor> sourceVendors) {
   final query = (filters.q ?? '').trim().toLowerCase();
   final category = filters.category ?? 'all';
+  final vendorById = <String, Vendor>{for (final item in sourceVendors) item.id: item};
   final filtered = source.where((product) {
-    final vendor = sourceVendors.cast<Vendor?>().firstWhere(
-          (item) => item!.id == product.vendorId,
-          orElse: () => null,
-        );
+    final vendor = vendorById[product.vendorId];
     final matchesQuery = query.isEmpty ||
         '${product.name} ${product.amharic} ${product.ingredient} ${vendor?.name ?? ''}'
             .toLowerCase()
@@ -304,20 +302,25 @@ List<Product> filterProducts(CatalogFilters filters, List<Product> source, List<
   }).toList();
 
   filtered.sort((a, b) {
+    int cmp;
     switch (filters.sort) {
       case 'price-low':
-        return a.price.compareTo(b.price);
+        cmp = a.price.compareTo(b.price);
       case 'price-high':
-        return b.price.compareTo(a.price);
+        cmp = b.price.compareTo(a.price);
       case 'fastest':
-        return a.deliveryTime.compareTo(b.deliveryTime);
+        cmp = a.deliveryTime.compareTo(b.deliveryTime);
       case 'rating':
-        return b.rating.compareTo(a.rating);
+        cmp = b.rating.compareTo(a.rating);
       case 'newest':
-        return (b.isNew ? 1 : 0).compareTo(a.isNew ? 1 : 0);
+        cmp = (b.isNew ? 1 : 0).compareTo(a.isNew ? 1 : 0);
       default:
-        return b.sold.compareTo(a.sold);
+        cmp = b.sold.compareTo(a.sold);
     }
+    if (cmp != 0) return cmp;
+    final nameCmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    if (nameCmp != 0) return nameCmp;
+    return a.id.compareTo(b.id);
   });
   return filtered;
 }

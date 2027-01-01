@@ -51,7 +51,10 @@ class _MenuScreenState extends State<MenuScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(context.read<GebetaCatalogState>().syncFromApi());
+      final catalog = context.read<GebetaCatalogState>();
+      if (catalog.products.isEmpty) {
+        unawaited(catalog.syncFromApi());
+      }
     });
   }
 

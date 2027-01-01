@@ -23,9 +23,12 @@ function ChapaReturnContent() {
   const checkoutId = params.get("checkoutId") ?? "";
   const txRef = params.get("tx_ref") ?? params.get("trx_ref") ?? "";
   const fromApp = params.get("source") === "app";
-  const appDeepLink = checkoutId
-    ? `gebeta://order-placed/${encodeURIComponent(checkoutId)}`
-    : "gebeta://orders";
+  const pathSegment = checkoutId ? `order-placed/${encodeURIComponent(checkoutId)}` : "orders";
+  const isAndroid =
+    typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+  const appDeepLink = isAndroid
+    ? `intent://${pathSegment}#Intent;scheme=gebeta;package=app.gebeta.gebeta_customer;end`
+    : `gebeta://${pathSegment}`;
 
   const [state, setState] = useState<VerifyState>({
     loading: true,
