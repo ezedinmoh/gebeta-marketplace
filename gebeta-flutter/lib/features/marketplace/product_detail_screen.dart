@@ -163,7 +163,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
 
     final vendor = catalog.getVendor(product.vendorId);
-    final family = productFamily(product, catalog.products);
+    final fullFamily = productFamily(product, catalog.products);
+    final family = fullFamily.length <= 6
+        ? fullFamily
+        : [
+            product,
+            ...fullFamily.where((p) => p.id != product.id).take(5),
+          ];
     final familyIdx = family.indexWhere((p) => p.id == product.id).clamp(0, family.length - 1);
     final summary = GebetaRepository.instance.reviewSummary(product, _localReviews);
     final reviews = GebetaRepository.instance.listProductReviews(product, _localReviews);
