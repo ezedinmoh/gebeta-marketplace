@@ -967,8 +967,26 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
           ],
         ),
         if (unpaid && stage >= 0 && stage < 4)
-          GebetaDemoNotice(
-            text: '${paymentStatusLabels[order.checkout!.paymentStatus] ?? order.checkout!.paymentStatus}. The store starts once payment is confirmed.',
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: GebetaColors.ivory,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: GebetaColors.line),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(LucideIcons.clock, size: 16, color: GebetaColors.orange),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${paymentStatusLabels[order.checkout!.paymentStatus] ?? order.checkout!.paymentStatus}. The store starts once payment is confirmed.',
+                    style: GebetaText.body(size: 12, color: GebetaColors.ink),
+                  ),
+                ),
+              ],
+            ),
           ),
         if (isDemoProgress) ...[
           const GebetaDemoNotice(
