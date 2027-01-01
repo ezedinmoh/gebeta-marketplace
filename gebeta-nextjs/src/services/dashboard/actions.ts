@@ -109,7 +109,14 @@ export async function execute(c: Command) {
           : "status";
     if ((actionType === "assign" || actionType === "reassign") && !order) {
       if (!c.id || !c.value?.trim()) throw new Error("Select a valid order and rider.");
-      await gebetaApi.deliveries.assign({ orderId: c.id, riderId: c.value.trim() });
+      const lat = typeof c.payload?.["lat"] === "number" ? c.payload["lat"] : null;
+      const lng = typeof c.payload?.["lng"] === "number" ? c.payload["lng"] : null;
+      const accuracy = typeof c.payload?.["accuracy"] === "number" ? c.payload["accuracy"] : null;
+      await gebetaApi.deliveries.assign({
+        orderId: c.id,
+        riderId: c.value.trim(),
+        ...(lat !== null && lng !== null ? { lat, lng, accuracy } : {}),
+      });
       return { message: "Rider assigned" };
     }
     return handleDeliveryCommand(account, c);

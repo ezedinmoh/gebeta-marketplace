@@ -150,7 +150,11 @@ export function AssignRiderModal({
   pending: boolean;
   error?: string;
   onClose: () => void;
-  onConfirm: (riderId: string, reason: string) => void;
+  onConfirm: (
+    riderId: string,
+    reason: string,
+    initialGps?: { lat: number; lng: number; accuracy: number | null } | null,
+  ) => void;
 }) {
   const formId = useId();
   const reasonId = useId();
@@ -216,7 +220,7 @@ export function AssignRiderModal({
       return;
     }
     setLocalError("");
-    onConfirm(riderId, reason.trim());
+    onConfirm(riderId, reason.trim(), riderCoords);
   }
 
   return (

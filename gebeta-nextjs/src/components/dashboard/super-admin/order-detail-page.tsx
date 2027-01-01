@@ -572,9 +572,24 @@ export function SuperAdminOrderDetailPage({
           pending={mutation.isPending}
           {...(actionError ? { error: actionError } : {})}
           onClose={() => setAssignOpen(false)}
-          onConfirm={(riderId, reason) =>
+          onConfirm={(riderId, reason, initialGps) =>
             mutation.mutate(
-              { resource: "delivery", action: "assign", id: order.id, value: riderId, payload: { reason } },
+              {
+                resource: "delivery",
+                action: "assign",
+                id: order.id,
+                value: riderId,
+                payload: {
+                  reason,
+                  ...(initialGps
+                    ? {
+                        lat: initialGps.lat,
+                        lng: initialGps.lng,
+                        ...(initialGps.accuracy !== null ? { accuracy: initialGps.accuracy } : {}),
+                      }
+                    : {}),
+                },
+              },
               {
                 onSuccess: () => setAssignOpen(false),
                 onError: (err) => setActionError(err.message),
