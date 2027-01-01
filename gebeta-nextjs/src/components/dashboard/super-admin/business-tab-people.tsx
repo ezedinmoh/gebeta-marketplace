@@ -347,7 +347,7 @@ export function BusinessInfoTab({
             items={[
               ["Minimum order", `${vendor.minOrderAmount ?? 100} ETB`],
               ["Estimated prep time", `${vendor.prepMinutes ?? 20} min`],
-              ["Auto-accept orders", vendor.autoAccept ? "Enabled (demo flag)" : "Disabled"],
+              ["Auto-accept orders", vendor.autoAccept ? "Enabled" : "Disabled"],
               ["Storefront visibility", getStorefrontStatus(vendor)],
               ["Featured business", vendor.featured ? "Yes" : "No"],
             ]}

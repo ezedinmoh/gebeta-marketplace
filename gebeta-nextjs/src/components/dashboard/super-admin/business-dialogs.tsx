@@ -189,7 +189,7 @@ export function AddBusinessWizard({
               <input value={regNumber} onChange={(e) => setRegNumber(e.target.value)} placeholder="Auto-generated if blank" />
             </label>
             <label>
-              Cover artwork (demo preset)
+              Cover artwork
               <select value={cover} onChange={(e) => setCover(e.target.value)}>
                 {COVER_PRESETS.map((p) => (
                   <option key={p.value} value={p.value}>{p.label}</option>
@@ -425,7 +425,7 @@ export function EditBusinessDialog({
         <label className="gd-sa-span-2">Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <label className="gd-sa-check-row"><input type="checkbox" checked={storefrontVisible} onChange={(e) => setStorefrontVisible(e.target.checked)} /><span>Visible on storefront</span></label>
         <label className="gd-sa-check-row"><input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} /><span>Featured business</span></label>
-        <label className="gd-sa-check-row"><input type="checkbox" checked={autoAccept} onChange={(e) => setAutoAccept(e.target.checked)} /><span>Auto-accept orders (demo flag)</span></label>
+        <label className="gd-sa-check-row"><input type="checkbox" checked={autoAccept} onChange={(e) => setAutoAccept(e.target.checked)} /><span>Auto-accept orders</span></label>
       </div>
     </ModalDialog>
   );

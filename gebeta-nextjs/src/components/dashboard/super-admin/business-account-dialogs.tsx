@@ -223,7 +223,7 @@ export function ChangeBusinessStatusDialog({
         {destructive && (
           <label className="gd-sa-check-row">
             <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-            <span>I understand this hides the storefront and blocks new orders (demo state).</span>
+            <span>I understand this hides the storefront and blocks new orders.</span>
           </label>
         )}
         <p className="gd-sa-kpi-note">Current commission rate: {getBusinessCommissionRate(vendor)}% (preserved).</p>

@@ -29,7 +29,7 @@ export function ReceiptPreviewModal({
   return (
     <ModalDialog
       title={`Receipt · ${displayOrderNumber(order)}`}
-      description="Printable order summary (demo workspace record)."
+      description="Printable order summary."
       onClose={onClose}
       footer={
         <>

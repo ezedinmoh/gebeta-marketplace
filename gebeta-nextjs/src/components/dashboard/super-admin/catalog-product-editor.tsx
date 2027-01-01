@@ -164,7 +164,7 @@ export function CatalogProductEditorDrawer({
           </div>
         </SectionPanel>
 
-        <SectionPanel title="Media (demo presets & gallery)">
+        <SectionPanel title="Media">
           <div className="gd-sa-form-grid">
             <label className="gd-sa-span-2">Primary image
               <select value={image} onChange={(e) => setImage(e.target.value)}>
