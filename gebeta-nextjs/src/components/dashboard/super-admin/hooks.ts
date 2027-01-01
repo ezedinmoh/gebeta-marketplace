@@ -6,11 +6,11 @@ export type SuperAdminPrefs = {
   dark: boolean;
 };
 
-const PREFS_KEY = "gebeta.sa.prefs.v1";
+const PREFS_KEY = "gebeta.sa.prefs.v2";
 
 const DEFAULT_PREFS: SuperAdminPrefs = {
   collapsed: false,
-  dark: false,
+  dark: true,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -21,7 +21,7 @@ export function parseSuperAdminPrefs(raw: unknown): SuperAdminPrefs {
   if (!isRecord(raw)) return DEFAULT_PREFS;
   return {
     collapsed: typeof raw["collapsed"] === "boolean" ? raw["collapsed"] : false,
-    dark: typeof raw["dark"] === "boolean" ? raw["dark"] : false,
+    dark: typeof raw["dark"] === "boolean" ? raw["dark"] : true,
   };
 }
 
