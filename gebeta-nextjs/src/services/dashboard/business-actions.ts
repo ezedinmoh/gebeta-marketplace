@@ -300,7 +300,60 @@ export async function handleBusinessCommand(account: Account, role: Role, c: Com
     };
   }
 
-  // 3. All remaining operations target an existing vendor
+  // 3. All remaining operations target an existing vendor.
+  // For real PostgreSQL businesses (not in local demo array), persist via PATCH /api/v1/vendors/:id.
+  const actionValue = c.value ?? "toggle_suspend";
+  if (c.id && (actionValue === "edit_profile" || actionValue === "toggle_suspend" || actionValue === "suspend" || actionValue === "restore")) {
+    try {
+      const apiPayload: Parameters<typeof gebetaApi.catalog.updateVendor>[1] = {};
+      if (actionValue === "edit_profile") {
+        if (c.name?.trim()) apiPayload.name = c.name.trim();
+        if (c.message !== undefined) apiPayload.description = c.message.trim() || null;
+        if (typeof payload["cover"] === "string") apiPayload.cover = payload["cover"] || null;
+        if (typeof payload["address"] === "string" || typeof payload["location"] === "string") {
+          apiPayload.address = str(payload["address"]) || str(payload["location"]) || null;
+        }
+        if (typeof payload["prepMinutes"] === "number" && Number.isFinite(payload["prepMinutes"]) && payload["prepMinutes"] >= 1) {
+          apiPayload.deliveryMinutes = Math.round(payload["prepMinutes"]);
+        }
+      } else if (actionValue === "suspend") {
+        apiPayload.status = "suspended";
+      } else if (actionValue === "restore") {
+        apiPayload.status = "active";
+      } else if (actionValue === "toggle_suspend") {
+        const current = payload["status"];
+        apiPayload.status = current === "suspended" ? "active" : "suspended";
+      }
+
+      if (Object.keys(apiPayload).length > 0) {
+        const { business } = await gebetaApi.catalog.updateVendor(c.id, apiPayload);
+        updateAppData((d) => {
+          const v = findVendor(d, c.id);
+          if (v) {
+            if (business.name) v.name = business.name;
+            if (business.description !== undefined) v.description = business.description ?? "";
+            if (business.cover !== undefined && business.cover) v.cover = business.cover;
+            if (business.address !== undefined && business.address) v.address = business.address;
+            if (business.status === "suspended") v.status = "suspended";
+            else if (business.status === "active") v.status = "active";
+          }
+        });
+        return {
+          message:
+            actionValue === "edit_profile"
+              ? `Saved changes for "${business.name}"`
+              : `Business "${business.name}" status updated to ${business.status}`,
+        };
+      }
+    } catch (apiErr) {
+      // Fall through to local demo update only if it is a real demo vendor
+      const errMsg = apiErr instanceof Error ? apiErr.message : "";
+      if (!errMsg.toLowerCase().includes("not found")) {
+        throw apiErr;
+      }
+    }
+  }
+
   let message = "Business updated locally (demo)";
   updateAppData((d) => {
     const v = findVendor(d, c.id);

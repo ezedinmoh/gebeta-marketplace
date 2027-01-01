@@ -9,6 +9,8 @@ const schema = z.object({
   deliveryFee: z.number().int().min(0).optional(),
   deliveryMinutes: z.number().int().min(1).optional(),
   cover: z.string().max(500).optional().nullable(),
+  address: z.string().trim().max(300).optional().nullable(),
+  status: z.enum(["pending", "active", "suspended"]).optional(),
 });
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {

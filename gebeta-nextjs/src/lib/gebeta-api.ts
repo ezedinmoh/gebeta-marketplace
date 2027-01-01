@@ -21,6 +21,7 @@ export type ApiBusiness = {
   deliveryFee: number;
   deliveryMinutes?: number;
   cover?: string | null;
+  address?: string | null;
 };
 
 export type ApiProduct = {
@@ -296,6 +297,22 @@ export const gebetaApi = {
   },
   catalog: {
     listVendors: () => apiRequest<{ vendors: ApiBusiness[] }>("/vendors"),
+    updateVendor: (
+      businessId: string,
+      input: Partial<{
+        name: string;
+        description: string | null;
+        deliveryFee: number;
+        deliveryMinutes: number;
+        cover: string | null;
+        address: string | null;
+        status: "pending" | "active" | "suspended";
+      }>,
+    ) =>
+      apiRequest<{ business: ApiBusiness }>(`/vendors/${encodeURIComponent(businessId)}`, {
+        method: "PATCH",
+        body: JSON.stringify(input),
+      }),
     listProducts: (filter?: { businessId?: string; categoryId?: string }) => {
       const params = new URLSearchParams();
       if (filter?.businessId) params.set("businessId", filter.businessId);

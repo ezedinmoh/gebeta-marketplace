@@ -269,12 +269,17 @@ export async function updateBusinessProfile(input: {
   deliveryFee?: number;
   deliveryMinutes?: number;
   cover?: string | null;
+  address?: string | null;
+  status?: "pending" | "active" | "suspended";
 }) {
   const business = await prisma.business.findUnique({ where: { id: input.businessId } });
   if (!business) throw new CatalogError("NOT_FOUND", "Business not found.", 404);
-  const isAdmin = input.actorRoles.includes("super_admin");
+  const isAdmin = input.actorRoles.includes("super_admin") || input.actorRoles.includes("manager");
   if (!isAdmin && business.ownerId !== input.actorId) {
     throw new CatalogError("FORBIDDEN", "You can only update your own business profile.", 403);
+  }
+  if (input.status !== undefined && !isAdmin) {
+    throw new CatalogError("FORBIDDEN", "Only admins can change business status.", 403);
   }
   if (input.deliveryFee !== undefined && (!Number.isInteger(input.deliveryFee) || input.deliveryFee < 0)) {
     throw new CatalogError("INVALID_DELIVERY_FEE", "Delivery fee must be a non-negative integer.", 400);
@@ -290,6 +295,8 @@ export async function updateBusinessProfile(input: {
       ...(input.deliveryFee !== undefined ? { deliveryFee: input.deliveryFee } : {}),
       ...(input.deliveryMinutes !== undefined ? { deliveryMinutes: input.deliveryMinutes } : {}),
       ...(input.cover !== undefined ? { cover: input.cover ?? null } : {}),
+      ...(input.address !== undefined ? { address: input.address?.trim() ?? null } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
     },
   });
 }
