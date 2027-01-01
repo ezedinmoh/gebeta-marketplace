@@ -627,3 +627,41 @@ mixin ResendCountdownMixin<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 }
+
+mixin OtpExpiryCountdownMixin<T extends StatefulWidget> on State<T> {
+  static const int otpExpiryDurationSeconds = 15 * 60;
+  int otpExpirySeconds = otpExpiryDurationSeconds;
+  Timer? _otpExpiryTimer;
+
+  bool get otpExpired => otpExpirySeconds <= 0;
+
+  String get otpExpiryFormatted {
+    final safe = otpExpirySeconds < 0 ? 0 : otpExpirySeconds;
+    final mins = (safe ~/ 60).toString().padLeft(2, '0');
+    final secs = (safe % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
+
+  void startOtpExpiryCountdown([int initialSeconds = otpExpiryDurationSeconds]) {
+    _otpExpiryTimer?.cancel();
+    setState(() => otpExpirySeconds = initialSeconds);
+    _otpExpiryTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (otpExpirySeconds <= 1) {
+        t.cancel();
+        setState(() => otpExpirySeconds = 0);
+      } else {
+        setState(() => otpExpirySeconds--);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _otpExpiryTimer?.cancel();
+    super.dispose();
+  }
+}

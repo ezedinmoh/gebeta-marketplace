@@ -27,7 +27,7 @@ import {
   verificationCodeSchema,
 } from "@/lib/customer-auth";
 import { login, registerAccount, resendVerificationCode, verifyAccount } from "@/services/auth-service";
-import { CodeEntry, useResendCountdown } from "./auth-code-entry";
+import { CodeEntry, useOtpExpiryCountdown, useResendCountdown } from "./auth-code-entry";
 import { WorkspaceLoginOptions } from "./auth-workspace-logins";
 import { GoogleSignInButton } from "./google-sign-in-button";
 
@@ -177,9 +177,9 @@ export function PasswordField({
   );
 }
 
-export function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }) {
+export function SubmitButton({ busy, disabled = false, children }: { busy: boolean; disabled?: boolean; children: ReactNode }) {
   return (
-    <button className="entry-primary-button auth-submit" type="submit" disabled={busy}>
+    <button className="entry-primary-button auth-submit" type="submit" disabled={busy || disabled}>
       {busy ? <span className="button-spinner" aria-hidden="true" /> : null}
       <span>{busy ? "Please wait…" : children}</span>
       {!busy && <ArrowRight size={19} />}
@@ -506,6 +506,7 @@ export function VerifyEmailPage() {
   const [emailAddress, setEmailAddress] = useState(email);
   const [code, setCode] = useState("");
   const { seconds, restart } = useResendCountdown();
+  const otpExpiry = useOtpExpiryCountdown();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const { refresh } = useAccount();
@@ -515,6 +516,10 @@ export function VerifyEmailPage() {
 
   async function verify(event: FormEvent) {
     event.preventDefault();
+    if (otpExpiry.expired) {
+      setMessage({ text: "This verification code has expired. Request a new code.", error: true });
+      return;
+    }
     const parsedEmail = emailSchema.safeParse(emailAddress);
     if (!parsedEmail.success) {
       setMessage({ text: "Enter the email address you used to create your account.", error: true });
@@ -553,6 +558,8 @@ export function VerifyEmailPage() {
     try {
       await resendVerificationCode(validEmail.data);
       restart();
+      otpExpiry.restart();
+      setCode("");
       setMessage({ text: "If an unverified account exists, a new verification code has been sent." });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Could not resend verification code.", error: true });
@@ -601,10 +608,20 @@ export function VerifyEmailPage() {
           label="Six-digit verification code"
           code={code}
           onChange={setCode}
-          disabled={busy}
+          disabled={busy || otpExpiry.expired}
         />
+        <p
+          className="auth-switch"
+          role="status"
+          aria-live="polite"
+          style={otpExpiry.expired ? { color: "#b91c1c", fontWeight: 600 } : undefined}
+        >
+          {otpExpiry.expired
+            ? "Code expired. Please request a new code."
+            : `Code expires in ${otpExpiry.formatted}`}
+        </p>
         <StatusMessage message={message} />
-        <SubmitButton busy={busy}>Continue</SubmitButton>
+        <SubmitButton busy={busy} disabled={otpExpiry.expired}>Continue</SubmitButton>
       </form>
       <p className="auth-switch verification-resend">
         Need the code again?{" "}

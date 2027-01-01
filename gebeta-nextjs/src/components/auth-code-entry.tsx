@@ -4,6 +4,14 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
+export const OTP_EXPIRY_SECONDS = 15 * 60;
+
+export function formatCountdown(totalSeconds: number) {
+  const safe = Math.max(0, totalSeconds);
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
 
 export function useResendCountdown() {
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
@@ -13,6 +21,21 @@ export function useResendCountdown() {
     return () => window.clearTimeout(timer);
   }, [seconds]);
   return { seconds, restart: () => setSeconds(RESEND_SECONDS) };
+}
+
+export function useOtpExpiryCountdown(initialSeconds = OTP_EXPIRY_SECONDS) {
+  const [seconds, setSeconds] = useState(initialSeconds);
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const timer = window.setTimeout(() => setSeconds((current) => Math.max(0, current - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [seconds]);
+  return {
+    seconds,
+    expired: seconds <= 0,
+    formatted: formatCountdown(seconds),
+    restart: () => setSeconds(initialSeconds),
+  };
 }
 
 export function NumberPad({

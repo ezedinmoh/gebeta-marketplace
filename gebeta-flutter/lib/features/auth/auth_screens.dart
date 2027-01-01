@@ -156,40 +156,7 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         ),
         const SizedBox(height: 14),
-        const GebetaDemoNotice(
-          text: 'Accounts are saved on this phone only. Tap a ready-made account to fill it in:\nCustomer',
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: DemoCredentials.accounts.map((acc) {
-            return InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () {
-                setState(() {
-                  _email.text = acc.email;
-                  _password.text = DemoCredentials.seedPassword;
-                  _emailErr = null;
-                  _passErr = null;
-                  _msg = null;
-                });
-              },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: GebetaColors.paper,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: GebetaColors.line),
-                ),
-                child: Text(
-                  acc.role,
-                  style: GebetaText.body(size: 12, weight: FontWeight.w700, color: GebetaColors.plum),
-                ),
-              ),
-            );
-          }).toList(),
-        ),
+        const AuthPrivacyNote('Sign in with your Gebeta account or Google.'),
         AuthSwitchLine(
           text: 'Don’t have an account?',
           action: 'Create Account',
@@ -454,7 +421,8 @@ class VerifyEmailScreen extends StatefulWidget {
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
 }
 
-class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountdownMixin {
+class _VerifyEmailScreenState extends State<VerifyEmailScreen>
+    with ResendCountdownMixin, OtpExpiryCountdownMixin {
   late final TextEditingController _email;
   String _code = '';
   bool _busy = false;
@@ -466,6 +434,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
     super.initState();
     _email = TextEditingController(text: widget.initialEmail);
     startResendCountdown();
+    startOtpExpiryCountdown();
   }
 
   @override
@@ -475,6 +444,13 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
   }
 
   Future<void> _verify() async {
+    if (otpExpired) {
+      setState(() {
+        _msg = 'This verification code has expired. Request a new code.';
+        _isError = true;
+      });
+      return;
+    }
     if (validateEmail(_email.text) != null) {
       setState(() {
         _msg = 'Enter the email address you used to create your account.';
@@ -543,22 +519,36 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
           ),
           const SizedBox(height: 14),
         ],
-        const GebetaDemoNotice(
-          text: 'No email is sent yet. Use the code ${DemoCredentials.verificationCode} to verify.',
-        ),
+        const AuthPrivacyNote('Enter the 6-digit verification code sent to your email.'),
         const SizedBox(height: 14),
         AuthCodeEntry(
           label: 'Six-digit verification code',
           code: _code,
           onChanged: (v) => setState(() => _code = v),
-          disabled: _busy,
+          disabled: _busy || otpExpired,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          otpExpired
+              ? 'Code expired. Please request a new code.'
+              : 'Code expires in $otpExpiryFormatted',
+          textAlign: TextAlign.center,
+          style: GebetaText.body(
+            size: 13,
+            weight: otpExpired ? FontWeight.w700 : FontWeight.w500,
+            color: otpExpired ? const Color(0xFFB91C1C) : GebetaColors.mutedInk,
+          ),
         ),
         if (_msg != null) ...[
           const SizedBox(height: 14),
           AuthStatusMessage(text: _msg, isError: _isError),
         ],
         const SizedBox(height: 14),
-        GebetaPrimaryButton(label: 'Continue', busy: _busy, onPressed: _verify),
+        GebetaPrimaryButton(
+          label: 'Continue',
+          busy: _busy,
+          onPressed: otpExpired ? null : _verify,
+        ),
         AuthSwitchLine(
           text: 'Need the code again?',
           action: 'Resend code${resendSeconds > 0 ? ' (${resendSeconds}s)' : ''}',
@@ -581,7 +571,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with ResendCountd
               await GebetaRepository.instance.api.resendVerification(email);
               if (!mounted) return;
               startResendCountdown();
+              startOtpExpiryCountdown();
               setState(() {
+                _code = '';
                 _busy = false;
                 _msg = 'If an unverified account exists, a new verification code has been sent.';
                 _isError = false;
@@ -810,9 +802,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Resend
             child: GebetaImage(src: '/assets/email-verification.webp', width: 170, height: 126),
           ),
           const SizedBox(height: 10),
-          const GebetaDemoNotice(
-            text: 'No email or SMS is sent yet. Use the code ${DemoCredentials.verificationCode} to continue.',
-          ),
+          const AuthPrivacyNote('Enter the 6-digit verification code sent to your email.'),
           const SizedBox(height: 14),
           AuthCodeEntry(
             label: 'Six-digit recovery code',
