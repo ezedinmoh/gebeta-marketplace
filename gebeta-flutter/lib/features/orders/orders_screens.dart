@@ -620,9 +620,33 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
     final hasMapData =
         snapshot.destinationLocation != null || pickups.isNotEmpty || primaryRiderLoc != null;
     final isTerminal = snapshot.status == 'delivered' || snapshot.status == 'cancelled';
-    final badge = statusBadge(status: snapshot.status, riderId: primaryRiderName);
+    final hasAnyPreparingSeller = snapshot.sellerOrders.any(
+      (so) => so.status == 'accepted' || so.status == 'ready',
+    );
+    final timelineStatus = (snapshot.status == 'placed' && hasAnyPreparingSeller)
+        ? 'accepted'
+        : snapshot.status;
+    final badge = statusBadge(status: timelineStatus, riderId: primaryRiderName);
     final tone = orderToneStyle(badge.tone);
-    final stage = trackingStage(status: snapshot.status, riderId: primaryRiderName);
+    final stage = trackingStage(status: timelineStatus, riderId: primaryRiderName);
+    String sellerStatusLabel(String raw) {
+      switch (raw) {
+        case 'placed':
+          return 'Awaiting confirmation';
+        case 'accepted':
+          return 'Preparing';
+        case 'ready':
+          return 'Ready for pickup';
+        case 'picked_up':
+          return 'On the way';
+        case 'delivered':
+          return 'Delivered';
+        case 'cancelled':
+          return 'Cancelled';
+        default:
+          return raw.replaceAll('_', ' ');
+      }
+    }
     final heroIcon = stage == -1
         ? LucideIcons.xCircle
         : stage == 4
@@ -725,9 +749,9 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                   (snapshot.events.isNotEmpty ? snapshot.events.first.createdAt : '');
               return GebetaJourneyCard(
                 children: [
-                  OrderStatusBadge(status: snapshot.status, riderId: primaryRiderName),
+                  OrderStatusBadge(status: timelineStatus, riderId: primaryRiderName),
                   OrderTimeline(
-                    status: snapshot.status,
+                    status: timelineStatus,
                     riderId: primaryRiderName,
                     createdAt: placedAt,
                     statusTimes: statusTimes,
@@ -758,7 +782,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      so.status.replaceAll('_', ' ').toUpperCase(),
+                      sellerStatusLabel(so.status),
                       style: GebetaText.body(size: 10, weight: FontWeight.w700, color: GebetaColors.plum),
                     ),
                   ),
@@ -774,10 +798,12 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                         style: GebetaText.body(size: 12.5),
                       ),
                     ),
-                    Text(
-                      item.fulfillmentStatus,
-                      style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
-                    ),
+                    if (item.fulfillmentStatus.isNotEmpty &&
+                        item.fulfillmentStatus.toLowerCase() != 'pending')
+                      Text(
+                        item.fulfillmentStatus.replaceAll('_', ' '),
+                        style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
+                      ),
                   ],
                 ),
               const Divider(color: GebetaColors.line, height: 6),
