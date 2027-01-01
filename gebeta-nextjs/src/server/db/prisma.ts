@@ -38,6 +38,7 @@ function createPrismaClient() {
   const url = normalizeDatabaseUrl(process.env.DATABASE_URL);
   const base = new PrismaClient({
     ...(url ? { datasources: { db: { url } } } : {}),
+    transactionOptions: { maxWait: 10000, timeout: 25000 },
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
   return base.$extends({

@@ -720,7 +720,7 @@ export async function cancelCheckout(input: { checkoutId: string; actorId: strin
       },
     });
     return updated;
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 }
 
 export async function transitionOrderStatus(input: {
@@ -831,7 +831,7 @@ export async function transitionOrderStatus(input: {
       });
     }
     return updated;
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 }
 
 /** Seller fulfillment queue: only orders for businesses owned by the acting seller. */
