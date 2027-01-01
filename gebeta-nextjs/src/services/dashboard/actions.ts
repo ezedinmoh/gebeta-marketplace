@@ -140,12 +140,19 @@ export async function execute(c: Command) {
       }
       return handleOrderRefundRequest(account, c);
     } else if (c.action === "review") {
-      if (!order) throw new Error("Order not found.");
-      checkShop(order.shop_id);
       // Payment authority is Gebeta-only: sellers may view status but never change it (rule 6).
       if (role === "seller") {
         throw new Error("Payment status is managed by Gebeta staff only.");
       }
+      if (!order) {
+        if (!c.id) throw new Error("Order not found.");
+        const detail = await gebetaApi.orders.get(c.id);
+        const payment = detail.payment;
+        if (!payment) throw new Error("Payment record not found for this order.");
+        await gebetaApi.payments.verify({ paymentId: payment.id, approve: c.value === "approve" });
+        return { message: c.value === "approve" ? "Payment verified" : "Payment rejected" };
+      }
+      checkShop(order.shop_id);
       if (!order.demo) {
         const detail = await gebetaApi.orders.get(order.id);
         const payment = detail.payment;

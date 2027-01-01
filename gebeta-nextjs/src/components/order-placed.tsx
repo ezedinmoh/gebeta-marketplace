@@ -32,7 +32,7 @@ export function OrderPlaced({ id }: { id: string }) {
   const [celebrate, setCelebrate] = useState(false);
   const [copied, setCopied] = useState(false);
   const orders = query.data ?? [];
-  const order = orders.find((item) => item.id === id);
+  const order = orders.find((item) => item.id === id || item.checkout_id === id);
   const related = order
     ? orders.filter((item) => item.request_id && item.request_id === order.request_id)
     : [];
