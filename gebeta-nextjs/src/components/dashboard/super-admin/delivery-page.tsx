@@ -244,7 +244,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
           <ActionMenu
             label={`Actions for ${deliveryId(o.id)}`}
             items={[
-              { id: "view", label: "View delivery details", icon: Eye, onSelect: () => setSelectedId(o.id) },
+              { id: "view", label: "View delivery details", icon: Eye, onSelect: () => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } }) },
               { id: "assign", label: "Assign rider", icon: Bike, hidden: terminal || Boolean(o.rider_id), onSelect: () => setAssignTarget(o) },
               { id: "reassign", label: "Reassign rider", icon: Bike, hidden: terminal || !o.rider_id, onSelect: () => setReassignTarget(o) },
               { id: "map", label: "View on map", icon: MapPinned, onSelect: () => void navigate({ to: "/dashboard/delivery/map" }) },
@@ -358,7 +358,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
             emptyTitle="No deliveries match"
             emptyText="Adjust filters or wait for accepted orders to enter dispatch."
             {...(eligiblePool.length > 0 ? { onClearFilters: clearFilters } : {})}
-            onRowClick={(o) => setSelectedId(o.id)}
+            onRowClick={(o) => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } })}
           />
         </>
       )}
@@ -368,7 +368,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
           data={data}
           orders={scopedOrders}
           nowMs={nowMs}
-          onSelectOrder={(o) => setSelectedId(o.id)}
+          onSelectOrder={(o) => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } })}
           onAssignOrder={(o) => setAssignTarget(o)}
           onReassignOrder={(o) => setReassignTarget(o)}
           onRetryOrder={(o) =>
@@ -399,7 +399,7 @@ export function SuperAdminDeliveryPage({ data, section }: SuperAdminPageProps) {
               columns={columns.slice(0, 10)}
               viewKey="delivery-tracking"
               getId={(o) => o.id}
-              onRowClick={(o) => setSelectedId(o.id)}
+              onRowClick={(o) => void navigate({ to: "/dashboard/orders/$id", params: { id: o.id } })}
             />
           ) : (
             <EmptyState title="No active deliveries in transit" text="Assigned and in-transit deliveries appear here." />
