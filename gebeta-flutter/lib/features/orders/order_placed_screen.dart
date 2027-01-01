@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -51,16 +52,27 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
     final exists = context.read<GebetaOrdersState>().orders.any(
           (o) => o.id == widget.orderId || o.requestId == widget.orderId,
         );
-    if (exists) return;
-    setState(() => _loadingRemote = true);
-    try {
-      final result = await GebetaRepository.instance.api.getOrder(widget.orderId);
-      GebetaRepository.instance.cacheApiCheckout(result);
-      if (mounted) context.read<GebetaOrdersState>().refresh();
-    } catch (_) {
-      // Leave null so the fallback UI renders cleanly.
-    } finally {
-      if (mounted) setState(() => _loadingRemote = false);
+    if (!exists) {
+      setState(() => _loadingRemote = true);
+      try {
+        final result = await GebetaRepository.instance.api.getOrder(widget.orderId);
+        GebetaRepository.instance.cacheApiCheckout(result);
+        if (mounted) context.read<GebetaOrdersState>().refresh();
+      } catch (_) {
+        // Leave null so the fallback UI renders cleanly.
+      } finally {
+        if (mounted) setState(() => _loadingRemote = false);
+      }
+    }
+    if (!mounted) return;
+    final matched = context.read<GebetaOrdersState>().orders.cast<Order?>().firstWhere(
+          (o) => o!.id == widget.orderId || o.requestId == widget.orderId,
+          orElse: () => null,
+        );
+    if (matched != null &&
+        matched.paymentMethod == 'Chapa' &&
+        (matched.checkout?.paymentStatus ?? 'PENDING') != 'PAID') {
+      unawaited(_verifyChapa(matched));
     }
   }
 
@@ -104,8 +116,10 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       _chapaMessage = '';
     });
     try {
+      final returnUrl = kIsWeb ? '${Uri.base.origin}/#/order-placed/${order.id}' : null;
       final init = await GebetaRepository.instance.initializeChapaWithApi(
         checkoutId: checkoutId,
+        returnUrl: returnUrl,
       );
       final url = init['checkoutUrl']?.toString();
       if (url == null || url.isEmpty) {
@@ -114,7 +128,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       }
       final uri = Uri.tryParse(url);
       if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        await launchUrl(
+          uri,
+          mode: LaunchMode.platformDefault,
+          webOnlyWindowName: '_self',
+        );
       }
     } catch (e) {
       if (mounted) {

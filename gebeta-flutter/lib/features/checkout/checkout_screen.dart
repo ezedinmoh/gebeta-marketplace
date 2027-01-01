@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -232,8 +233,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
       // For Chapa orders, initialize hosted checkout through Gebeta's shared backend and redirect.
       if (_draft.method == 'Chapa' && checkoutId != null) {
+        final returnUrl = kIsWeb ? '${Uri.base.origin}/#/order-placed/$targetOrderId' : null;
         final chapaInit = await GebetaRepository.instance.initializeChapaWithApi(
           checkoutId: checkoutId,
+          returnUrl: returnUrl,
         );
         final checkoutUrl = chapaInit['checkoutUrl']?.toString();
         if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
