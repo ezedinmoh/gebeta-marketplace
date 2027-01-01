@@ -605,6 +605,141 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
     super.dispose();
   }
 
+  void _openLiveMapModal(
+    BuildContext context, {
+    required CheckoutTrackingSnapshot snapshot,
+    required List<({String label, TrackedLatLng location})> pickups,
+    required TrackedLocation? riderLocation,
+    required String? riderName,
+    required String? riderPhone,
+  }) {
+    final mapDest = snapshot.destinationLocation ?? const TrackedLatLng(lat: 9.0108, lng: 38.78);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: GebetaColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        final height = MediaQuery.of(sheetCtx).size.height * 0.85;
+        return SizedBox(
+          height: height,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Live delivery map',
+                            style: GebetaText.body(size: 17, weight: FontWeight.w800, color: GebetaColors.plum),
+                          ),
+                          Text(
+                            '${riderName ?? 'Delivery partner'} · ${snapshot.orderNumber}',
+                            style: GebetaText.body(size: 12, color: GebetaColors.mutedInk),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(sheetCtx).pop(),
+                      icon: const Icon(LucideIcons.x, color: GebetaColors.plum),
+                      tooltip: 'Close live map',
+                    ),
+                  ],
+                ),
+              ),
+              if (riderLocation == null)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFCD34D)),
+                  ),
+                  child: Text(
+                    'Waiting for live GPS signal from ${riderName ?? 'your rider'}. Map updates automatically when shared.',
+                    style: GebetaText.body(size: 11.5, color: const Color(0xFF92400E)),
+                  ),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: OsmTrackingMap(
+                      destination: mapDest,
+                      pickups: pickups,
+                      riderLocation: riderLocation,
+                      riderName: riderName,
+                      height: height * 0.6,
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: GebetaColors.line)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        color: GebetaColors.plumSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(LucideIcons.bike, size: 20, color: GebetaColors.plum),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            riderName ?? 'Delivery partner',
+                            style: GebetaText.body(size: 14, weight: FontWeight.w700),
+                          ),
+                          Text(
+                            riderLocation?.freshnessLabel ??
+                                (riderPhone?.isNotEmpty == true ? riderPhone! : 'Your delivery partner'),
+                            style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (riderPhone != null && riderPhone.isNotEmpty) ...[
+                      GebetaIconCircleButton(
+                        icon: LucideIcons.phone,
+                        label: 'Call delivery partner',
+                        onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: riderPhone))),
+                      ),
+                      const SizedBox(width: 6),
+                      GebetaIconCircleButton(
+                        icon: LucideIcons.messageSquare,
+                        label: 'Message delivery partner',
+                        onPressed: () => unawaited(launchUrl(Uri(scheme: 'sms', path: riderPhone))),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildServerSnapshotView(BuildContext context, CheckoutTrackingSnapshot snapshot) {
     TrackedLocation? primaryRiderLoc;
     String? primaryRiderName;
@@ -792,6 +927,32 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                   ],
                 ],
               ),
+              if (!isTerminal) ...[
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openLiveMapModal(
+                      context,
+                      snapshot: snapshot,
+                      pickups: pickups,
+                      riderLocation: primaryRiderLoc,
+                      riderName: primaryRiderName,
+                      riderPhone: primaryRiderPhone,
+                    ),
+                    icon: const Icon(LucideIcons.mapPin, size: 16, color: GebetaColors.plum),
+                    label: Text(
+                      primaryRiderLoc != null ? 'View Live Map' : 'View Live Map (awaiting GPS)',
+                      style: GebetaText.body(size: 13, weight: FontWeight.w700, color: GebetaColors.plum),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: GebetaColors.line),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         if (hasMapData && !isTerminal)
