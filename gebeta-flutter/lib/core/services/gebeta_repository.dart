@@ -361,6 +361,20 @@ class GebetaRepository {
         reference: reference,
       );
 
+  /// Initializes a hosted Chapa checkout via `POST /api/v1/payments/chapa/initialize`.
+  Future<Map<String, dynamic>> initializeChapaWithApi({
+    required String checkoutId,
+    String? returnUrl,
+  }) =>
+      api.initializeChapaPayment(checkoutId: checkoutId, returnUrl: returnUrl);
+
+  /// Verifies a Chapa transaction via `POST /api/v1/payments/chapa/verify`.
+  Future<Map<String, dynamic>> verifyChapaWithApi({
+    String? txRef,
+    String? checkoutId,
+  }) =>
+      api.verifyChapaPayment(txRef: txRef, checkoutId: checkoutId);
+
   /// Requests a refund via `POST /api/v1/payments/refund`.
   Future<Map<String, dynamic>> requestRefundWithApi({
     required String orderId,

@@ -219,6 +219,13 @@ export async function reviewBankTransfer(input: {
   }
   const payment = await prisma.payment.findUnique({ where: { id: input.paymentId }, include: { checkout: true } });
   if (!payment) throw new PaymentError("NOT_FOUND", "Payment not found.", 404);
+  if (payment.provider === "chapa" || payment.checkout?.paymentMethod === "Chapa") {
+    throw new PaymentError(
+      "CHAPA_REQUIRES_GATEWAY_VERIFY",
+      "Chapa transactions cannot be manually approved. Use Chapa server verification instead.",
+      409,
+    );
+  }
   if (payment.status !== "PENDING_VERIFICATION") {
     throw new PaymentError("INVALID_STATE", "Payment is not awaiting verification.", 409);
   }

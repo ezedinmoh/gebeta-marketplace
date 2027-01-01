@@ -43,6 +43,7 @@ import {
 import { transferProviders } from "@/services/checkout-config";
 import { detectCoordinates, reverseLocation } from "@/services/location-service";
 import { formatPrice } from "@/lib/catalog";
+import { gebetaApi } from "@/lib/gebeta-api";
 
 const checkoutStages = ["Delivery & Payment", "Review"] as const;
 
@@ -200,8 +201,26 @@ export function CheckoutPage() {
       setHasOrder(true);
       setOrderedName(cart[0]?.juice.short ?? "your order");
       setCart([]);
-      await celebrateAndGo(first.id);
       completeCheckoutAttempt();
+
+      // For Chapa orders, initialize hosted checkout through Gebeta's shared backend.
+      if (draft.method === "Chapa" && first.checkout_id) {
+        try {
+          const returnUrl = `${window.location.origin}/checkout/chapa-return`;
+          const init = await gebetaApi.payments.initializeChapa({
+            checkoutId: first.checkout_id,
+            returnUrl,
+          });
+          if (init.checkoutUrl) {
+            window.location.href = init.checkoutUrl;
+            return true;
+          }
+        } catch {
+          // Order stays persisted as PENDING; customer can verify or retry on Order Placed.
+        }
+      }
+
+      await celebrateAndGo(first.id);
       return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Order could not be saved.");

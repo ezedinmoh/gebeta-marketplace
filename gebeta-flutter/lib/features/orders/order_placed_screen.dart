@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data/catalog_data.dart';
 import '../../core/models/models.dart';
@@ -31,6 +32,9 @@ class OrderPlacedScreen extends StatefulWidget {
 class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
   bool _copied = false;
   bool _loadingRemote = false;
+  bool _verifyingChapa = false;
+  bool _openingChapa = false;
+  String _chapaMessage = '';
 
   @override
   void initState() {
@@ -57,6 +61,69 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       // Leave null so the fallback UI renders cleanly.
     } finally {
       if (mounted) setState(() => _loadingRemote = false);
+    }
+  }
+
+  Future<void> _verifyChapa(Order order) async {
+    if (_verifyingChapa) return;
+    final checkoutId = order.requestId ?? order.id;
+    setState(() {
+      _verifyingChapa = true;
+      _chapaMessage = '';
+    });
+    try {
+      final res = await GebetaRepository.instance.verifyChapaWithApi(
+        checkoutId: checkoutId,
+      );
+      final refreshed = await GebetaRepository.instance.api.getOrder(checkoutId);
+      GebetaRepository.instance.cacheApiCheckout(refreshed);
+      if (!mounted) return;
+      context.read<GebetaOrdersState>().refresh();
+      final verified = res['success'] == true || res['status'] == 'PAID';
+      setState(() {
+        _chapaMessage = verified
+            ? 'Payment verified with Chapa.'
+            : (res['message']?.toString() ?? 'Payment is still pending verification.');
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _chapaMessage = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _verifyingChapa = false);
+    }
+  }
+
+  Future<void> _payWithChapa(Order order) async {
+    if (_openingChapa) return;
+    final checkoutId = order.requestId ?? order.id;
+    setState(() {
+      _openingChapa = true;
+      _chapaMessage = '';
+    });
+    try {
+      final init = await GebetaRepository.instance.initializeChapaWithApi(
+        checkoutId: checkoutId,
+      );
+      final url = init['checkoutUrl']?.toString();
+      if (url == null || url.isEmpty) {
+        setState(() => _chapaMessage = 'Payment is already verified or unavailable.');
+        return;
+      }
+      final uri = Uri.tryParse(url);
+      if (uri != null) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _chapaMessage = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _openingChapa = false);
     }
   }
 
@@ -492,6 +559,78 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
+                      if (order.paymentMethod == 'Chapa' && !isPaid) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: GebetaColors.plumGlow.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: GebetaColors.white.withValues(alpha: 0.16)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Complete or verify your Chapa payment',
+                                style: GebetaText.body(
+                                  size: 13.5,
+                                  weight: FontWeight.w700,
+                                  color: GebetaColors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'If you finished paying in the browser, tap Verify to confirm with Chapa.',
+                                style: GebetaText.body(
+                                  size: 12,
+                                  color: GebetaColors.plumSoft,
+                                ),
+                              ),
+                              if (_chapaMessage.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  _chapaMessage,
+                                  style: GebetaText.body(
+                                    size: 12,
+                                    weight: FontWeight.w600,
+                                    color: GebetaColors.green,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: _openingChapa ? null : () => _payWithChapa(order),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: GebetaColors.white,
+                                        side: BorderSide(
+                                          color: GebetaColors.white.withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                      child: Text(_openingChapa ? 'Opening…' : 'Pay with Chapa'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: _verifyingChapa ? null : () => _verifyChapa(order),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: GebetaColors.white,
+                                        foregroundColor: GebetaColors.plumDark,
+                                      ),
+                                      child: Text(_verifyingChapa ? 'Verifying…' : 'Verify Payment'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       InkWell(
                         borderRadius: BorderRadius.circular(18),
                         onTap: () => context.push('/orders/${order.id}/live'),

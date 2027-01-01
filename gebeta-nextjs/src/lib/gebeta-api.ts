@@ -386,6 +386,38 @@ export const gebetaApi = {
   payments: {
     getForCheckout: (checkoutId: string) => apiRequest<{ payment: ApiPayment }>(`/payments?checkoutId=${encodeURIComponent(checkoutId)}`),
     get: (paymentId: string) => apiRequest<{ payment: ApiPayment }>(`/payments/${paymentId}`),
+    initializeChapa: (input: { checkoutId: string; returnUrl?: string | null }) =>
+      apiRequest<{
+        alreadyPaid: boolean;
+        checkoutId: string;
+        parentCode: string;
+        paymentId: string;
+        txRef: string | null;
+        checkoutUrl: string | null;
+        amount: number;
+        currency: string;
+        status: string;
+      }>("/payments/chapa/initialize", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    verifyChapa: (input: { txRef?: string | null; checkoutId?: string | null }) =>
+      apiRequest<{
+        success: boolean;
+        alreadyVerified: boolean;
+        isTemporary?: boolean;
+        status: "PAID" | "PENDING" | "FAILED" | "CANCELLED";
+        checkoutId: string;
+        parentCode: string;
+        paymentId: string;
+        txRef: string;
+        amount: number;
+        currency: string;
+        message: string;
+      }>("/payments/chapa/verify", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
     uploadReceipt: (input: {
       checkoutId: string;
       receiptBase64: string;

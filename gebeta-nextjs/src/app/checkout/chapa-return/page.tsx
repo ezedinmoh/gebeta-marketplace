@@ -1,0 +1,147 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, Clock, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { Link } from "@/lib/navigation";
+import { gebetaApi } from "@/lib/gebeta-api";
+import { formatPrice } from "@/lib/catalog";
+import { MarketplaceShell } from "@/components/marketplace";
+
+type VerifyState = {
+  loading: boolean;
+  status: "PAID" | "PENDING" | "FAILED" | "CANCELLED" | "ERROR";
+  message: string;
+  parentCode?: string;
+  checkoutId?: string;
+  txRef?: string;
+  amount?: number;
+};
+
+function ChapaReturnContent() {
+  const params = useSearchParams();
+  const checkoutId = params.get("checkoutId") ?? "";
+  const txRef = params.get("tx_ref") ?? params.get("trx_ref") ?? "";
+
+  const [state, setState] = useState<VerifyState>({
+    loading: true,
+    status: "PENDING",
+    message: "Verifying your payment directly with Chapa…",
+  });
+
+  const verify = useCallback(async () => {
+    if (!checkoutId && !txRef) {
+      setState({
+        loading: false,
+        status: "ERROR",
+        message: "Missing transaction reference. Open your orders to check payment status.",
+      });
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      loading: true,
+      message: "Verifying your payment directly with Chapa…",
+    }));
+    try {
+      const res = await gebetaApi.payments.verifyChapa({
+        checkoutId: checkoutId || null,
+        txRef: txRef || null,
+      });
+      setState({
+        loading: false,
+        status: res.status,
+        message: res.message,
+        parentCode: res.parentCode,
+        checkoutId: res.checkoutId,
+        txRef: res.txRef,
+        amount: res.amount,
+      });
+    } catch (err) {
+      setState({
+        loading: false,
+        status: "ERROR",
+        message: err instanceof Error ? err.message : "Could not verify payment right now.",
+      });
+    }
+  }, [checkoutId, txRef]);
+
+  useEffect(() => {
+    void verify();
+  }, [verify]);
+
+  const isPaid = state.status === "PAID";
+  const isPending = state.status === "PENDING";
+
+  return (
+    <MarketplaceShell footer={false}>
+      <main className="journey-page" style={{ minHeight: "70vh", display: "grid", placeItems: "center", padding: "32px 16px" }}>
+        <section className="journey-card" style={{ maxWidth: 480, width: "100%", textAlign: "center", padding: 32 }}>
+          <div style={{ display: "grid", placeItems: "center", marginBottom: 16 }}>
+            {state.loading ? (
+              <Loader2 size={46} className="spin" />
+            ) : isPaid ? (
+              <CheckCircle2 size={50} color="#16a34a" />
+            ) : isPending ? (
+              <Clock size={50} color="#d97706" />
+            ) : (
+              <XCircle size={50} color="#b42318" />
+            )}
+          </div>
+          <h1 style={{ fontSize: 24, marginBottom: 8 }}>
+            {state.loading
+              ? "Verifying Payment…"
+              : isPaid
+                ? "Payment Verified"
+                : isPending
+                  ? "Payment Pending"
+                  : state.status === "CANCELLED"
+                    ? "Payment Cancelled"
+                    : "Payment Not Confirmed"}
+          </h1>
+          <p style={{ color: "#555", marginBottom: 16 }}>{state.message}</p>
+          {state.parentCode && (
+            <p style={{ fontWeight: 700, marginBottom: 6 }}>Order #GBT{state.parentCode}</p>
+          )}
+          {state.txRef && (
+            <p style={{ fontSize: 12, color: "#666", wordBreak: "break-all", marginBottom: 6 }}>
+              Ref: {state.txRef}
+            </p>
+          )}
+          {typeof state.amount === "number" && state.amount > 0 && (
+            <p style={{ fontWeight: 700, marginBottom: 20 }}>{formatPrice(state.amount)}</p>
+          )}
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
+            {!isPaid && (
+              <button
+                type="button"
+                className="journey-secondary"
+                disabled={state.loading}
+                onClick={() => void verify()}
+              >
+                <RefreshCw size={15} /> Check again
+              </button>
+            )}
+            {state.checkoutId ? (
+              <Link className="journey-primary" to="/order-placed/$id" params={{ id: state.checkoutId }}>
+                View order
+              </Link>
+            ) : (
+              <Link className="journey-primary" to="/orders">
+                My orders
+              </Link>
+            )}
+          </div>
+        </section>
+      </main>
+    </MarketplaceShell>
+  );
+}
+
+export default function ChapaReturnPage() {
+  return (
+    <Suspense fallback={<div style={{ padding: 48, textAlign: "center" }}>Loading payment status…</div>}>
+      <ChapaReturnContent />
+    </Suspense>
+  );
+}

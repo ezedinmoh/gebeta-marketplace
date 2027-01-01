@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data/catalog_data.dart';
 import '../../core/models/models.dart';
@@ -203,16 +204,36 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               .toList(),
         );
         final cached = GebetaRepository.instance.cacheApiCheckout(apiResult);
+        String? checkoutId;
+        final checkout = apiResult['checkout'];
+        if (checkout is Map<String, dynamic> && checkout['id'] is String) {
+          checkoutId = checkout['id'] as String;
+        }
         if (cached.isNotEmpty) {
           targetOrderId = cached.first.id;
-        } else {
-          final checkout = apiResult['checkout'];
-          if (checkout is Map<String, dynamic> && checkout['id'] is String) {
-            targetOrderId = checkout['id'] as String;
-          }
+        } else if (checkoutId != null) {
+          targetOrderId = checkoutId;
         }
         if (targetOrderId == null || targetOrderId.isEmpty) {
           throw Exception('Order could not be confirmed by the server. Please try again.');
+        }
+
+        // For Chapa orders, initialize hosted checkout through Gebeta's shared backend.
+        if (_draft.method == 'Chapa' && checkoutId != null) {
+          try {
+            final chapaInit = await GebetaRepository.instance.initializeChapaWithApi(
+              checkoutId: checkoutId,
+            );
+            final checkoutUrl = chapaInit['checkoutUrl']?.toString();
+            if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+              final uri = Uri.tryParse(checkoutUrl);
+              if (uri != null) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            }
+          } catch (_) {
+            // Order is safely persisted as PENDING; user can retry or verify on Order Placed.
+          }
         }
       } else {
         // Signed-out demo/local mode only.

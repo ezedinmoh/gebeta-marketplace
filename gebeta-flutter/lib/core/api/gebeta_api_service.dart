@@ -275,6 +275,32 @@ class GebetaApiService {
   Future<Map<String, dynamic>> getPayment(String paymentId) =>
       client.get('/payments/${Uri.encodeComponent(paymentId)}');
 
+  Future<Map<String, dynamic>> initializeChapaPayment({
+    required String checkoutId,
+    String? returnUrl,
+  }) =>
+      client.post(
+        '/payments/chapa/initialize',
+        body: {
+          'checkoutId': checkoutId,
+          if (returnUrl != null && returnUrl.trim().isNotEmpty)
+            'returnUrl': returnUrl.trim(),
+        },
+      );
+
+  Future<Map<String, dynamic>> verifyChapaPayment({
+    String? txRef,
+    String? checkoutId,
+  }) =>
+      client.post(
+        '/payments/chapa/verify',
+        body: {
+          if (txRef != null && txRef.trim().isNotEmpty) 'txRef': txRef.trim(),
+          if (checkoutId != null && checkoutId.trim().isNotEmpty)
+            'checkoutId': checkoutId.trim(),
+        },
+      );
+
   Future<Map<String, dynamic>> submitReceipt({
     required String checkoutId,
     required String receiptBase64,
