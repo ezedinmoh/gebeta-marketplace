@@ -479,7 +479,7 @@ export function CheckoutPage() {
                         </div>
                       )}
                       {draft.method === "Chapa" ? (
-                        <p className="payment-description">Chapa is not connected yet. You can save your order; payment stays pending.</p>
+                        <p className="payment-description">Pay securely with Chapa (Telebirr, CBE Birr, cards &amp; banks). Payment is verified server-side after checkout.</p>
                       ) : (
                         <div className="provider-section">
                           <p>Choose your transfer provider</p><div role="radiogroup" aria-label="Transfer provider" className="provider-grid">

@@ -737,7 +737,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
               if (_draft.method == 'Chapa')
                 const GebetaDemoNotice(
-                  text: 'Chapa is not connected yet. You can save your order; payment stays pending.',
+                  text: 'Pay securely with Chapa (Telebirr, CBE Birr, cards & banks). Payment is verified server-side after checkout.',
                 )
               else ...[
                 Text('Choose your transfer provider', style: GebetaText.body(size: 13, weight: FontWeight.w700)),
