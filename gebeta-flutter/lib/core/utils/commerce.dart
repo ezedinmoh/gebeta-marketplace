@@ -382,7 +382,10 @@ int trackingStage({required String status, String? riderId}) {
     case 0:
       return (label: 'Order Placed', tone: 'placed');
     case 1:
-      return (label: 'Preparing', tone: 'preparing');
+      return (
+        label: status == 'ready' ? 'Ready for pickup' : 'Preparing',
+        tone: 'preparing',
+      );
     case 2:
       return (label: 'Partner Assigned', tone: 'assigned');
     case 3:

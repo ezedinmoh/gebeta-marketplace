@@ -80,14 +80,23 @@ class OrderTimeline extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: List.generate(trackingSteps.length, (index) {
-          final step = trackingSteps[index];
+          final step = index == 1 && (status == 'ready' || stage >= 2)
+              ? (stage == 1 ? 'Prepared · Ready for pickup' : 'Prepared')
+              : trackingSteps[index];
           final done = stage == 4 || index < stage;
           final current = index == stage && stage != 4;
-          final time = formatStepTime(stepTime(createdAt, statusTimes, index), now);
+          final time = formatStepTime(
+            index == 1 && status == 'ready'
+                ? (statusTimes['ready'] ?? stepTime(createdAt, statusTimes, index))
+                : stepTime(createdAt, statusTimes, index),
+            now,
+          );
           final note = current
               ? (index == 3
                   ? 'Arriving in ~ ${minutesRemaining(deliveryMinutes, statusTimes, now)} min'
-                  : (time.isNotEmpty ? time : 'In progress'))
+                  : (time.isNotEmpty
+                      ? time
+                      : (index == 1 && status == 'ready' ? 'Waiting for rider' : 'In progress')))
               : done
                   ? (time.isNotEmpty ? time : 'Complete')
                   : '';
