@@ -761,8 +761,6 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
         primaryRiderPhone = so.deliveryAssignment!.riderPhone;
       }
     }
-    final hasMapData =
-        snapshot.destinationLocation != null || pickups.isNotEmpty || primaryRiderLoc != null;
     final isTerminal = snapshot.status == 'delivered' || snapshot.status == 'cancelled';
     final hasAnyPreparingSeller = snapshot.sellerOrders.any(
       (so) => so.status == 'accepted' || so.status == 'ready',
@@ -955,14 +953,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
               ],
             ],
           ),
-        if (hasMapData && !isTerminal)
-          OsmTrackingMap(
-            destination: snapshot.destinationLocation,
-            pickups: pickups,
-            riderLocation: primaryRiderLoc,
-            riderName: primaryRiderName,
-            height: 260,
-          ),
+        // Map opens exclusively inside the "View Live Map" modal above.
         // Unified progress timeline backed directly by Neon statusEvents & tracking API
         if (stage != -1)
           Builder(
