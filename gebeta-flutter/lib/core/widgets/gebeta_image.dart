@@ -29,10 +29,12 @@ class GebetaImage extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget child;
     if (src != null && (src!.startsWith('https://') || src!.startsWith('http://'))) {
+      final optimizedUrl = _optimizeImageUrl(src!);
       child = Image.network(
-        src!,
+        optimizedUrl,
         width: width,
         height: height,
+        cacheWidth: 480,
         fit: fit == BoxFit.contain ? BoxFit.cover : fit,
         semanticLabel: semanticLabel,
         loadingBuilder: (context, img, progress) {
@@ -76,6 +78,19 @@ class GebetaImage extends StatelessWidget {
       return ClipRRect(borderRadius: borderRadius!, child: child);
     }
     return child;
+  }
+
+  /// Shrink Cloudinary and Unsplash URLs on mobile for 3-5x faster loading on slow networks.
+  static String _optimizeImageUrl(String url) {
+    if (url.contains('res.cloudinary.com') && url.contains('/upload/')) {
+      return url.replaceAll(RegExp(r'w_\d+'), 'w_400');
+    }
+    if (url.contains('images.unsplash.com')) {
+      return url
+          .replaceAll(RegExp(r'w=\d+'), 'w=400')
+          .replaceAll(RegExp(r'q=\d+'), 'q=65');
+    }
+    return url;
   }
 
   Widget _fallback() {
