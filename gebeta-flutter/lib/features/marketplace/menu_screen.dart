@@ -13,6 +13,7 @@ import '../../core/theme/gebeta_theme.dart';
 import '../../core/theme/gebeta_tokens.dart';
 import '../../core/utils/commerce.dart';
 import '../../core/widgets/gebeta_image.dart';
+import '../../core/widgets/gebeta_skeleton.dart';
 import '../../core/widgets/gebeta_widgets.dart';
 import '../../core/widgets/marketplace_header.dart';
 import '../../core/widgets/product_card.dart';
@@ -785,7 +786,12 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ],
                   const SizedBox(height: 16),
-                  if (filtered.isEmpty)
+                  if (catalog.products.isEmpty && catalog.syncing)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: GebetaSpace.homeMargin),
+                      child: GebetaProductGridSkeleton(itemCount: 4),
+                    )
+                  else if (filtered.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: GebetaSpace.homeMargin),
                       child: GebetaEmptyCard(
