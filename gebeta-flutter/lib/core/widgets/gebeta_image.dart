@@ -37,11 +37,7 @@ class GebetaImage extends StatelessWidget {
         semanticLabel: semanticLabel,
         loadingBuilder: (context, img, progress) {
           if (progress == null) return img;
-          return SizedBox(
-            width: width,
-            height: height,
-            child: const ColoredBox(color: Color(0xFFF3EFEA)),
-          );
+          return _AnimatedGebetaLoader(width: width, height: height);
         },
         errorBuilder: (_, _, _) => _fallback(),
       );
@@ -88,6 +84,56 @@ class GebetaImage extends StatelessWidget {
       width: width,
       height: height,
       child: Center(child: GebetaSymbol(size: s)),
+    );
+  }
+}
+
+class _AnimatedGebetaLoader extends StatefulWidget {
+  const _AnimatedGebetaLoader({this.width, this.height});
+
+  final double? width;
+  final double? height;
+
+  @override
+  State<_AnimatedGebetaLoader> createState() => _AnimatedGebetaLoaderState();
+}
+
+class _AnimatedGebetaLoaderState extends State<_AnimatedGebetaLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = (widget.width ?? widget.height ?? 44).clamp(26.0, 46.0);
+    return Container(
+      width: widget.width,
+      height: widget.height,
+      color: const Color(0xFFF4EFF8),
+      child: Center(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final t = Curves.easeInOut.transform(_controller.value);
+            return Opacity(
+              opacity: 0.48 + 0.52 * t,
+              child: Transform.translate(
+                offset: Offset((t - 0.5) * 18, -3 * (1 - (2 * t - 1).abs())),
+                child: child,
+              ),
+            );
+          },
+          child: GebetaSymbol(size: s),
+        ),
+      ),
     );
   }
 }
