@@ -50,8 +50,9 @@ class GebetaFloatingTabBar extends StatelessWidget {
       left: 10,
       right: 10,
       bottom: bottomInset > kGebetaTabBarGap ? bottomInset : kGebetaTabBarGap,
-      child: Center(
-        child: ConstrainedBox(
+      child: RepaintBoundary(
+        child: Center(
+          child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
           child: Container(
             constraints: const BoxConstraints(minHeight: kGebetaTabBarHeight),
@@ -148,6 +149,7 @@ class GebetaFloatingTabBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

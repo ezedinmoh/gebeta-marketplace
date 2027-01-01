@@ -38,9 +38,18 @@ GoRouter buildGebetaRouter(GebetaPreferencesState prefs) {
       GoRoute(path: '/auth/callback', builder: (_, _) => const AuthCallbackScreen()),
       GoRoute(path: '/privacy', builder: (_, _) => const LegalScreen(isPrivacy: true)),
       GoRoute(path: '/terms', builder: (_, _) => const LegalScreen(isPrivacy: false)),
-      GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
-      GoRoute(path: '/menu', builder: (_, _) => const MenuScreen()),
-      GoRoute(path: '/shops', builder: (_, _) => const ShopsScreen()),
+      GoRoute(
+        path: '/',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
+      ),
+      GoRoute(
+        path: '/menu',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const MenuScreen()),
+      ),
+      GoRoute(
+        path: '/shops',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const ShopsScreen()),
+      ),
       GoRoute(
         path: '/shop/:id',
         builder: (_, state) => ShopDetailScreen(vendorId: state.pathParameters['id'] ?? ''),
@@ -53,7 +62,10 @@ GoRouter buildGebetaRouter(GebetaPreferencesState prefs) {
         path: '/product/:id/customize',
         redirect: (_, state) => '/product/${state.pathParameters['id']}',
       ),
-      GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+      GoRoute(
+        path: '/cart',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const CartScreen()),
+      ),
       GoRoute(path: '/bag', redirect: (_, _) => '/cart'),
       GoRoute(
         path: '/checkout',
@@ -65,7 +77,10 @@ GoRouter buildGebetaRouter(GebetaPreferencesState prefs) {
         path: '/order-placed/:id',
         builder: (_, state) => OrderPlacedScreen(orderId: state.pathParameters['id'] ?? ''),
       ),
-      GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
+      GoRoute(
+        path: '/orders',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const OrdersScreen()),
+      ),
       GoRoute(
         path: '/orders/:id',
         builder: (_, state) => OrderDetailsScreen(orderId: state.pathParameters['id'] ?? ''),
@@ -79,7 +94,10 @@ GoRouter buildGebetaRouter(GebetaPreferencesState prefs) {
         builder: (_, state) => TrackScreen(initialCode: state.uri.queryParameters['id'] ?? ''),
       ),
       GoRoute(path: '/account', builder: (_, _) => const AccountScreen()),
-      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/profile',
+        pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const ProfileScreen()),
+      ),
       GoRoute(path: '/profile/manage', builder: (_, _) => const ProfileManageScreen()),
       GoRoute(
         path: '/profile/manage/:kind',
