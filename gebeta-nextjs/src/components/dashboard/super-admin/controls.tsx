@@ -129,13 +129,16 @@ export function ModalDialog({
   const descriptionId = useId();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const requestClose = () => {
+  const requestCloseRef = useRef<() => void>(() => {});
+  requestCloseRef.current = () => {
     if (pending) return;
     if (dirty) setConfirmDiscard(true);
     else onClose();
   };
+  const stableEscape = useRef(() => requestCloseRef.current()).current;
+  const requestClose = () => requestCloseRef.current();
 
-  useFocusTrap(modalRef, true, requestClose);
+  useFocusTrap(modalRef, true, stableEscape);
 
   return (
     <>
