@@ -476,7 +476,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
               Text(
                 _draft.method == 'Chapa'
-                    ? 'Chapa verification is not connected. This saves your order with payment pending.'
+                    ? 'You will be redirected to Chapa to pay securely and verify your order.'
                     : 'Your receipt will be submitted for seller verification. Payment is not confirmed yet.',
                 style: GebetaText.body(size: 13, color: GebetaColors.mutedInk, height: 1.45),
               ),

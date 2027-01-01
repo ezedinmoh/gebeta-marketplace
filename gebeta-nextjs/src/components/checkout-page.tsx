@@ -379,7 +379,7 @@ export function CheckoutPage() {
                           Edit
                         </Link></div><strong>{draft.method === "Chapa" ? "Chapa" : provider?.name}</strong><p>
                         {draft.method === "Chapa"
-                          ? "Chapa verification is not connected. This saves your order with payment pending."
+                          ? "You will be redirected to Chapa to pay securely and verify your order."
                           : "Your receipt will be submitted for seller verification. Payment is not confirmed yet."}
                       </p>{draft.method !== "Chapa" && draft.receipt && <ReceiptView className="review-receipt" receipt={draft.receipt} alt="Payment receipt" />}
                     </section></>
