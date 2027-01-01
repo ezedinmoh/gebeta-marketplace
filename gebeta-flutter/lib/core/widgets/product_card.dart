@@ -73,12 +73,12 @@ class _ProductCardState extends State<ProductCard> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
+          Positioned.fill(
             child: GebetaImage(
               src: p.image,
-              width: row ? 116 : 126,
-              height: row ? 142 : 136,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
               semanticLabel: p.name,
             ),
           ),
