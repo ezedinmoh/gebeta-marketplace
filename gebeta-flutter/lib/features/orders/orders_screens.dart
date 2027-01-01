@@ -594,6 +594,20 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
     final hasMapData =
         snapshot.destinationLocation != null || pickups.isNotEmpty || primaryRiderLoc != null;
     final isTerminal = snapshot.status == 'delivered' || snapshot.status == 'cancelled';
+    final badge = statusBadge(status: snapshot.status, riderId: primaryRiderName);
+    final tone = orderToneStyle(badge.tone);
+    final stage = trackingStage(status: snapshot.status, riderId: primaryRiderName);
+    final heroIcon = stage == -1
+        ? LucideIcons.xCircle
+        : stage == 4
+            ? LucideIcons.check
+            : stage == 3
+                ? LucideIcons.bike
+                : stage == 2
+                    ? LucideIcons.userCheck
+                    : stage == 1
+                        ? LucideIcons.chefHat
+                        : LucideIcons.receiptText;
 
     return JourneyFrame(
       title: 'Live Tracking',
@@ -606,34 +620,54 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
         onPressed: _fetchSnapshot,
       ),
       children: [
-        GebetaJourneyCard(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
+        // Live status hero banner
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: tone.bg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: GebetaColors.line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(color: GebetaColors.paper, shape: BoxShape.circle),
+                child: Icon(heroIcon, size: 22, color: tone.fg),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Order Reference', style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk)),
-                    Text(snapshot.orderNumber, style: GebetaText.body(size: 15, weight: FontWeight.w700, color: GebetaColors.plum)),
+                    Text(
+                      snapshot.statusLabel,
+                      style: GebetaText.body(size: 15.5, weight: FontWeight.w700, color: tone.fg),
+                    ),
+                    Text(
+                      snapshot.statusSummary.isNotEmpty
+                          ? snapshot.statusSummary
+                          : snapshot.orderNumber,
+                      style: GebetaText.body(size: 12.5, color: GebetaColors.ink),
+                    ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: GebetaColors.search,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    snapshot.statusLabel,
-                    style: GebetaText.body(size: 11.5, weight: FontWeight.w700, color: GebetaColors.plum),
-                  ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: GebetaColors.paper,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: GebetaColors.line),
                 ),
-              ],
-            ),
-            if (snapshot.statusSummary.isNotEmpty)
-              Text(snapshot.statusSummary, style: GebetaText.body(size: 13, color: GebetaColors.mutedInk)),
-          ],
+                child: Text(
+                  snapshot.orderNumber,
+                  style: GebetaText.body(size: 11, weight: FontWeight.w800, color: GebetaColors.plum),
+                ),
+              ),
+            ],
+          ),
         ),
         if (hasMapData && !isTerminal)
           OsmTrackingMap(
@@ -641,6 +675,32 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
             pickups: pickups,
             riderLocation: primaryRiderLoc,
             riderName: primaryRiderName,
+            height: 260,
+          ),
+        // Unified progress timeline backed directly by Neon statusEvents & tracking API
+        if (stage != -1)
+          Builder(
+            builder: (_) {
+              final statusTimes = <String, String>{};
+              for (final ev in snapshot.events) {
+                statusTimes.putIfAbsent(ev.status, () => ev.createdAt);
+              }
+              final placedAt = statusTimes['placed'] ??
+                  (snapshot.events.isNotEmpty ? snapshot.events.first.createdAt : '');
+              return GebetaJourneyCard(
+                children: [
+                  OrderStatusBadge(status: snapshot.status, riderId: primaryRiderName),
+                  OrderTimeline(
+                    status: snapshot.status,
+                    riderId: primaryRiderName,
+                    createdAt: placedAt,
+                    statusTimes: statusTimes,
+                    deliveryMinutes: snapshot.estimatedDeliveryMinutes,
+                    now: _now,
+                  ),
+                ],
+              );
+            },
           ),
         Text(
           snapshot.sellerOrders.length == 1 ? 'Seller Order Progress' : 'Seller Orders Progress (${snapshot.sellerOrders.length})',
@@ -949,7 +1009,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                   ),
                 ],
               ),
-            OrderStatusBadge(status: order.status, riderId: order.riderId),
+            OrderStatusBadge(status: liveStatus, riderId: order.riderId),
             if (stage == -1)
               Text(
                 'Placed ${formatOrderDate(order.createdAt)}. Check your payment details with the store.',
@@ -957,7 +1017,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
               )
             else
               OrderTimeline(
-                status: order.status,
+                status: liveStatus,
                 riderId: order.riderId,
                 createdAt: order.createdAt,
                 statusTimes: order.statusTimes,
