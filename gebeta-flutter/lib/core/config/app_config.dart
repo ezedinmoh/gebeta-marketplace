@@ -10,7 +10,7 @@ class AppConfig {
   /// and Web all connect reliably without local network or IPv6 issues.
   static String get apiBaseUrl {
     if (_envApiBaseUrl.isNotEmpty) return _envApiBaseUrl;
-    return 'https://gebeta-marketplace-one.vercel.app/api/v1';
+    return 'https://gebetamarket.vercel.app/api/v1';
   }
 
   /// Google OAuth Web Client ID used as `serverClientId` so the returned
