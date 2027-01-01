@@ -7,6 +7,7 @@ const schema = z.object({
   status: z.enum(["accepted", "ready", "picked_up", "delivered", "cancelled"]),
   note: z.string().trim().max(300).optional(),
   reason: z.string().trim().max(300).optional(),
+  scope: z.enum(["single", "checkout"]).optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       actorRoles: user.roles,
       note: body.note,
       reason: body.reason,
+      scope: body.scope,
     });
     return jsonOk({ order });
   } catch (error) {

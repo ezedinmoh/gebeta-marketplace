@@ -730,21 +730,37 @@ export async function transitionOrderStatus(input: {
   actorRoles: readonly string[];
   note?: string;
   reason?: string;
+  /** "checkout" updates all eligible sibling seller orders under the same parent Checkout (default for admins). */
+  scope?: "single" | "checkout";
 }) {
-  const order = await prisma.order.findUnique({ where: { id: input.orderId }, include: { checkout: true } });
+  let order = await prisma.order.findUnique({ where: { id: input.orderId }, include: { checkout: true } });
+  if (!order) {
+    // Allow callers to pass a parent Checkout ID directly.
+    const checkout = await prisma.checkout.findUnique({
+      where: { id: input.orderId },
+      include: { orders: { orderBy: { createdAt: "asc" }, take: 1 } },
+    });
+    if (checkout?.orders[0]) {
+      order = { ...checkout.orders[0], checkout };
+    }
+  }
   if (!order) {
     throw new OrderError("ORDER_NOT_FOUND", "Order not found.", 404);
   }
+  const isAdmin = input.actorRoles.includes("super_admin") || input.actorRoles.includes("manager");
+  const isDelivery = input.actorRoles.includes("delivery");
+  const propagateCheckout = Boolean(
+    order.checkoutId &&
+      ((isAdmin && input.scope !== "single") || (isAdmin && input.scope === "checkout")),
+  );
   const allowed = ALLOWED_TRANSITIONS[order.status as OrderStatus] ?? [];
-  if (!allowed.includes(input.nextStatus)) {
+  if (!propagateCheckout && !allowed.includes(input.nextStatus)) {
     throw new OrderError(
       "INVALID_TRANSITION",
       `Cannot transition order from ${order.status} to ${input.nextStatus}.`,
       409,
     );
   }
-  const isAdmin = input.actorRoles.includes("super_admin") || input.actorRoles.includes("manager");
-  const isDelivery = input.actorRoles.includes("delivery");
   const isSellerOwner = await (async () => {
     if (isAdmin) return false;
     const business = await prisma.business.findUnique({ where: { id: order.businessId } });
@@ -758,7 +774,7 @@ export async function transitionOrderStatus(input: {
       throw new OrderError("PAYMENT_REQUIRED", "Complete payment verification before progressing delivery.", 409);
     }
   } else if (isAdmin) {
-    // Gebeta staff may drive any remaining transition.
+    // Gebeta staff may drive any remaining transition across the unified checkout.
   } else if (isSellerOwner) {
     if (!(OWNER_TRANSITIONS[order.status as OrderStatus] ?? []).includes(input.nextStatus)) {
       throw new OrderError("FORBIDDEN", "You can only accept, prepare or cancel your own orders.", 403);
@@ -783,23 +799,64 @@ export async function transitionOrderStatus(input: {
       : order.customerId === input.actorId
         ? "customer"
         : "system";
+
+  // Resolve target seller orders: admins propagate across the unified parent checkout
+  // while keeping each seller's Order row, items, commission, and payout separate.
+  const targetOrders = propagateCheckout && order.checkoutId
+    ? (await prisma.order.findMany({
+        where: { checkoutId: order.checkoutId },
+        orderBy: { createdAt: "asc" },
+      })).filter((row) => {
+        if (input.nextStatus === "picked_up" && row.paymentStatus !== "PAID") return false;
+        return (ALLOWED_TRANSITIONS[row.status as OrderStatus] ?? []).includes(input.nextStatus);
+      })
+    : [order];
+
+  if (targetOrders.length === 0) {
+    throw new OrderError(
+      "INVALID_TRANSITION",
+      `Cannot transition order from ${order.status} to ${input.nextStatus}.`,
+      409,
+    );
+  }
+
   return prisma.$transaction(async (tx) => {
-    const updated = await tx.order.update({
-      where: { id: order.id },
-      data: {
-        status: input.nextStatus,
-        ...(input.nextStatus === "cancelled" ? { cancelReason: reason, cancelledBy } : {}),
-      },
-      include: { items: true, statusEvents: { orderBy: { createdAt: "asc" } } },
-    });
-    await tx.orderStatusEvent.create({
-      data: {
-        orderId: order.id,
-        status: input.nextStatus,
-        actorId: input.actorId,
-        note: (reason || input.note) ?? null,
-      },
-    });
+    let primaryUpdated: Awaited<ReturnType<typeof tx.order.update>> | null = null;
+    for (const target of targetOrders) {
+      const updated = await tx.order.update({
+        where: { id: target.id },
+        data: {
+          status: input.nextStatus,
+          ...(input.nextStatus === "cancelled" ? { cancelReason: reason, cancelledBy } : {}),
+        },
+        include: { items: true, statusEvents: { orderBy: { createdAt: "asc" } } },
+      });
+      if (target.id === order.id || !primaryUpdated) {
+        primaryUpdated = updated;
+      }
+      await tx.orderStatusEvent.create({
+        data: {
+          orderId: target.id,
+          status: input.nextStatus,
+          actorId: input.actorId,
+          note: (reason || input.note) ?? null,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId: input.actorId,
+          action: "order.status_changed",
+          resource: "order",
+          resourceId: target.id,
+          metadata: JSON.stringify({
+            from: target.status,
+            to: input.nextStatus,
+            unifiedCheckout: propagateCheckout,
+            updatedCount: targetOrders.length,
+          }),
+        },
+      });
+    }
     if (order.checkoutId) {
       const siblings = await tx.order.findMany({
         where: { checkoutId: order.checkoutId },
@@ -809,28 +866,22 @@ export async function transitionOrderStatus(input: {
         where: { id: order.checkoutId },
         data: { status: deriveCheckoutStatus(siblings.map((row) => row.status)) },
       });
-    }
-    await tx.auditLog.create({
-      data: {
-        actorId: input.actorId,
-        action: "order.status_changed",
-        resource: "order",
-        resourceId: order.id,
-        metadata: JSON.stringify({ from: order.status, to: input.nextStatus }),
-      },
-    });
-    if (order.checkoutId) {
       await tx.notification.create({
         data: {
           userId: order.customerId,
           type: `order.${input.nextStatus}`,
           title: "Order update",
           body: `Order #GBT${order.checkout?.parentCode ?? ""} is now ${input.nextStatus.replace("_", " ")}.`,
-          data: JSON.stringify({ orderId: order.id, checkoutId: order.checkoutId, status: input.nextStatus }),
+          data: JSON.stringify({
+            orderId: order.id,
+            checkoutId: order.checkoutId,
+            status: input.nextStatus,
+            updatedCount: targetOrders.length,
+          }),
         },
       });
     }
-    return updated;
+    return primaryUpdated!;
   }, { maxWait: 10000, timeout: 25000 });
 }
 
