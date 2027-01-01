@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/data/catalog_data.dart';
 import '../../core/models/models.dart';
+import '../../core/models/tracking_models.dart';
 import '../../core/services/gebeta_repository.dart';
 import '../../core/state/gebeta_state.dart';
 import '../../core/theme/gebeta_theme.dart';
@@ -36,6 +37,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
   bool _verifyingChapa = false;
   bool _openingChapa = false;
   String _chapaMessage = '';
+  CheckoutTrackingSnapshot? _liveSnapshot;
 
   @override
   void initState() {
@@ -63,6 +65,15 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       } finally {
         if (mounted) setState(() => _loadingRemote = false);
       }
+    }
+    try {
+      final res = await GebetaRepository.instance.getOrderTrackingFromApi(widget.orderId);
+      final raw = res['tracking'];
+      if (mounted && raw is Map<String, dynamic>) {
+        setState(() => _liveSnapshot = CheckoutTrackingSnapshot.fromJson(raw));
+      }
+    } catch (_) {
+      // Keep cached order status as fallback when offline.
     }
     if (!mounted) return;
     final matched = context.read<GebetaOrdersState>().orders.cast<Order?>().firstWhere(
@@ -527,56 +538,89 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: List.generate(_nextSteps.length, (i) {
-                                final active = i == 0;
-                                return Expanded(
-                                  child: Column(
-                                    children: [
-                                      Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: BoxDecoration(
-                                          color: active ? GebetaColors.green : Colors.transparent,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: active ? GebetaColors.green : GebetaColors.plumGlow,
+                            Builder(
+                              builder: (_) {
+                                final liveStatus = _liveSnapshot?.status ?? order.status;
+                                final liveRider = _liveSnapshot?.sellerOrders
+                                        .map((so) => so.deliveryAssignment?.riderName)
+                                        .firstWhere((n) => n != null && n.isNotEmpty, orElse: () => null) ??
+                                    order.riderId;
+                                final liveStage = trackingStage(status: liveStatus, riderId: liveRider);
+                                final effectiveStage = liveStage < 0 ? 0 : liveStage;
+                                final progress = ((effectiveStage + 1) / _nextSteps.length).clamp(0.2, 1.0);
+                                final summaryText = _liveSnapshot?.statusSummary.isNotEmpty == true
+                                    ? _liveSnapshot!.statusSummary
+                                    : liveStatus == 'ready' && (liveRider == null || liveRider.isEmpty)
+                                        ? 'Your order is prepared and ready for pickup. Waiting for a delivery partner.'
+                                        : liveStage == 2
+                                            ? 'A delivery partner has been assigned to collect your order.'
+                                            : liveStage == 3
+                                                ? 'Your order is on the way to your doorstep.'
+                                                : liveStage == 4
+                                                    ? 'Your order has been delivered.'
+                                                    : liveStage == 1
+                                                        ? 'Your store is preparing the order.'
+                                                        : 'Your store will prepare the order. A delivery partner appears only after assignment.';
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: List.generate(_nextSteps.length, (i) {
+                                        final reached = liveStage >= 0 && i <= liveStage;
+                                        final stepLabel = i == 1 && (liveStatus == 'ready' || liveStage >= 2)
+                                            ? (liveStage == 1 ? 'Ready for pickup' : 'Prepared')
+                                            : _nextSteps[i];
+                                        return Expanded(
+                                          child: Column(
+                                            children: [
+                                              Container(
+                                                width: 20,
+                                                height: 20,
+                                                decoration: BoxDecoration(
+                                                  color: reached ? GebetaColors.green : Colors.transparent,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: reached ? GebetaColors.green : GebetaColors.plumGlow,
+                                                  ),
+                                                ),
+                                                child: reached
+                                                    ? const Icon(LucideIcons.check, size: 11, color: GebetaColors.plumDark)
+                                                    : null,
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                stepLabel,
+                                                textAlign: TextAlign.center,
+                                                style: GebetaText.body(
+                                                  size: 9.5,
+                                                  weight: reached ? FontWeight.w700 : FontWeight.w400,
+                                                  color: reached ? GebetaColors.ivory : GebetaColors.plumSoft,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
-                                        child: active
-                                            ? const Icon(LucideIcons.check, size: 11, color: GebetaColors.plumDark)
-                                            : null,
+                                        );
+                                      }),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(99),
+                                      child: LinearProgressIndicator(
+                                        value: progress,
+                                        minHeight: 5,
+                                        backgroundColor: GebetaColors.plumGlow,
+                                        color: GebetaColors.green,
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        _nextSteps[i],
-                                        textAlign: TextAlign.center,
-                                        style: GebetaText.body(
-                                          size: 9.5,
-                                          weight: active ? FontWeight.w700 : FontWeight.w400,
-                                          color: active ? GebetaColors.ivory : GebetaColors.plumSoft,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      summaryText,
+                                      style: GebetaText.body(size: 12, color: GebetaColors.plumSoft),
+                                    ),
+                                  ],
                                 );
-                              }),
-                            ),
-                            const SizedBox(height: 12),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(99),
-                              child: LinearProgressIndicator(
-                                value: 0.14,
-                                minHeight: 5,
-                                backgroundColor: GebetaColors.plumGlow,
-                                color: GebetaColors.green,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Your store will prepare the order. A delivery partner appears only after assignment.',
-                              style: GebetaText.body(size: 12, color: GebetaColors.plumSoft),
+                              },
                             ),
                           ],
                         ),
@@ -717,6 +761,7 @@ class _DetailRow extends StatelessWidget {
           width: 112,
           child: Text(label, style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk)),
         ),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
