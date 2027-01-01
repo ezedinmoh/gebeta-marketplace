@@ -450,6 +450,16 @@ async function resolveCheckoutForTracking(reference: string) {
   const direct = await prisma.checkout.findUnique({ where: { id: reference }, include });
   if (direct) return direct;
 
+  // Also allow resolving from a child seller Order.id to its unified parent Checkout.
+  const child = await prisma.order.findUnique({
+    where: { id: reference },
+    select: { checkoutId: true },
+  });
+  if (child?.checkoutId) {
+    const byChild = await prisma.checkout.findUnique({ where: { id: child.checkoutId }, include });
+    if (byChild) return byChild;
+  }
+
   const normalized = reference
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")

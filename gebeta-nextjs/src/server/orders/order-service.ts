@@ -595,6 +595,17 @@ export async function listCustomerCheckouts(customerId: string) {
 async function resolveCheckout(reference: string) {
   const checkout = await prisma.checkout.findUnique({ where: { id: reference }, include: CHECKOUT_INCLUDE });
   if (checkout) return checkout;
+
+  // Also allow resolving from a child seller Order.id to its unified parent Checkout.
+  const child = await prisma.order.findUnique({
+    where: { id: reference },
+    select: { checkoutId: true },
+  });
+  if (child?.checkoutId) {
+    const byChild = await prisma.checkout.findUnique({ where: { id: child.checkoutId }, include: CHECKOUT_INCLUDE });
+    if (byChild) return byChild;
+  }
+
   const normalized = reference
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "")
