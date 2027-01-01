@@ -27,8 +27,8 @@ export function getChapaMode(): ChapaMode {
   if (explicitMode === "test") return "test";
 
   const secret = process.env["CHAPA_SECRET_KEY"] || "";
-  if (secret.startsWith("CHASECK_TEST-")) return "test";
-  if (secret.startsWith("CHASECK-")) return "live";
+  if (secret.startsWith("CHASECK_TEST-") || secret.startsWith("CHAPA_TEST_")) return "test";
+  if (secret.startsWith("CHASECK-") || secret.startsWith("CHAPA_LIVE_")) return "live";
 
   return process.env["NODE_ENV"] === "production" ? "live" : "test";
 }
@@ -46,20 +46,21 @@ export function getChapaPaymentConfig(): ChapaPaymentConfig {
   }
 
   const mode = getChapaMode();
+  const isTestKey =
+    secretKey.startsWith("CHASECK_TEST-") || secretKey.startsWith("CHAPA_TEST_");
+  const isLiveKey =
+    (secretKey.startsWith("CHASECK-") && !secretKey.startsWith("CHASECK_TEST-")) ||
+    secretKey.startsWith("CHAPA_LIVE_");
 
-  if (mode === "live" && secretKey.startsWith("CHASECK_TEST-")) {
+  if (mode === "live" && isTestKey) {
     throw new Error(
-      "Configuration safety error: CHAPA_MODE is 'live' but a test key (CHASECK_TEST-*) is set.",
+      "Configuration safety error: CHAPA_MODE is 'live' but a test key is set.",
     );
   }
 
-  if (
-    mode === "test" &&
-    secretKey.startsWith("CHASECK-") &&
-    !secretKey.startsWith("CHASECK_TEST-")
-  ) {
+  if (mode === "test" && isLiveKey) {
     throw new Error(
-      "Configuration safety error: CHAPA_MODE is 'test' but a live key (CHASECK-*) is set.",
+      "Configuration safety error: CHAPA_MODE is 'test' but a live key is set.",
     );
   }
 
