@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "../db/prisma";
 import { normalizePromo } from "../../lib/commerce";
+import { deriveAggregateCheckoutStatus, deriveLegacyCheckoutStatus } from "../delivery/tracking-domain";
 import {
   CURRENCY,
   PAYMENT_METHODS,
@@ -50,7 +51,12 @@ export class OrderError extends Error {
 const CHECKOUT_INCLUDE = {
   orders: {
     orderBy: { createdAt: "asc" as const },
-    include: { items: true, statusEvents: { orderBy: { createdAt: "asc" as const } } },
+    include: {
+      business: { select: { name: true } },
+      items: true,
+      statusEvents: { orderBy: { createdAt: "asc" as const } },
+      deliveryAssignment: { select: { status: true, riderId: true } },
+    },
   },
   payment: true,
 } as const;
@@ -110,13 +116,7 @@ function derivedParentCode(id: string) {
   return /^\d{11}$/.test(id) ? id : id.slice(-10).toUpperCase();
 }
 function deriveCheckoutStatus(statuses: string[]): OrderStatus {
-  if (!statuses.length) return "placed";
-  if (statuses.every((status) => status === "cancelled")) return "cancelled";
-  if (statuses.every((status) => status === "delivered")) return "delivered";
-  if (statuses.some((status) => status === "picked_up")) return "picked_up";
-  if (statuses.some((status) => status === "ready")) return "ready";
-  if (statuses.some((status) => status === "accepted")) return "accepted";
-  return "placed";
+  return deriveLegacyCheckoutStatus(statuses);
 }
 
 async function platformServiceFee() {
@@ -553,7 +553,7 @@ export async function placeCheckout(input: CheckoutInput) {
       });
     }
     return { checkout: saved, orders: createdOrders, payment };
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
   return result;
 }
 
@@ -881,7 +881,7 @@ export async function listAdminCheckouts(input: {
   });
 }
 
-/** Progress-only tracking payload (audit rule: never expose name, phone, address, items or price). */
+/** Progress-only tracking payload (audit rule: never expose name, phone, address, items, price, or raw GPS). */
 export async function trackCheckoutByCode(input: { code: string; actorId?: string | null }) {
   const checkout = await resolveCheckout(input.code);
   if (!checkout) return null;
@@ -891,14 +891,30 @@ export async function trackCheckoutByCode(input: { code: string; actorId?: strin
   );
   const sellerCount = new Set(checkout.orders.map((order) => order.businessId)).size;
   const deliveryMinutes = checkout.orders.reduce((max, order) => Math.max(max, order.deliveryMinutes), 0);
+  const aggregate = deriveAggregateCheckoutStatus(
+    checkout.orders.map((order) => ({
+      status: order.status,
+      deliveryStatus: order.deliveryAssignment?.status ?? null,
+      hasAssignedRider: Boolean(order.deliveryAssignment?.riderId),
+    })),
+  );
   return {
     number: `#GBT${checkout.parentCode}`,
-    status: checkout.status as OrderStatus,
+    status: aggregate.status,
+    aggregateStatus: aggregate.aggregateStatus,
+    statusLabel: aggregate.label,
+    statusSummary: aggregate.summary,
+    hasIssue: aggregate.hasIssue,
     rider: null,
     created_at: checkout.createdAt.toISOString(),
     status_times: statusTimes(checkout.orders),
     delivery_minutes: deliveryMinutes,
     sellerCount,
+    sellers: checkout.orders.map((order) => ({
+      businessName: order.business?.name ?? "Store",
+      status: order.status,
+      deliveryStatus: order.deliveryAssignment?.status ?? null,
+    })),
     zone: checkout.zone,
     itemCount,
     ownCheckoutId: input.actorId && checkout.customerId === input.actorId ? checkout.id : null,
