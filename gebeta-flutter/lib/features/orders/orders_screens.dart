@@ -553,7 +553,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
     }
   }
 
-  Future<void> _fetchSnapshot() async {
+  Future<void> _fetchSnapshot({bool manual = false}) async {
     if (_loadingSnapshot) return;
     setState(() {
       _loadingSnapshot = true;
@@ -566,10 +566,30 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
         setState(() {
           _snapshot = CheckoutTrackingSnapshot.fromJson(raw);
         });
+        if (manual) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('Tracking updated'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+        }
       }
     } catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '');
       if (mounted && _snapshot == null) {
-        setState(() => _snapshotError = e.toString().replaceFirst('Exception: ', ''));
+        setState(() => _snapshotError = message);
+      } else if (mounted && manual) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Could not refresh tracking: $message'),
+              duration: const Duration(seconds: 3),
+            ),
+          );
       }
     } finally {
       if (mounted) setState(() => _loadingSnapshot = false);
@@ -623,7 +643,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
       action: GebetaIconCircleButton(
         icon: LucideIcons.refreshCw,
         label: 'Refresh tracking',
-        onPressed: _fetchSnapshot,
+        loading: _loadingSnapshot,
+        onPressed: () => _fetchSnapshot(manual: true),
       ),
       children: [
         // Live status hero banner
@@ -635,6 +656,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
             border: Border.all(color: GebetaColors.line),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 width: 46,
@@ -647,29 +669,37 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      snapshot.statusLabel,
-                      style: GebetaText.body(size: 15.5, weight: FontWeight.w700, color: tone.fg),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            snapshot.statusLabel,
+                            style: GebetaText.body(size: 15.5, weight: FontWeight.w700, color: tone.fg),
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       snapshot.statusSummary.isNotEmpty
                           ? snapshot.statusSummary
                           : snapshot.orderNumber,
                       style: GebetaText.body(size: 12.5, color: GebetaColors.ink),
                     ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: GebetaColors.paper,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: GebetaColors.line),
+                      ),
+                      child: Text(
+                        snapshot.orderNumber,
+                        style: GebetaText.body(size: 11, weight: FontWeight.w800, color: GebetaColors.plum),
+                      ),
+                    ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: GebetaColors.paper,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: GebetaColors.line),
-                ),
-                child: Text(
-                  snapshot.orderNumber,
-                  style: GebetaText.body(size: 11, weight: FontWeight.w800, color: GebetaColors.plum),
                 ),
               ),
             ],

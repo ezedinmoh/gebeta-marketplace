@@ -220,20 +220,23 @@ class GebetaIconCircleButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     required this.label,
+    this.loading = false,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
   final String label;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: !loading,
       label: label,
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onPressed,
+        onTap: loading ? null : onPressed,
         child: SizedBox(
           width: 44,
           height: 44,
@@ -246,7 +249,18 @@ class GebetaIconCircleButton extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: GebetaColors.line),
               ),
-              child: Icon(icon, size: 20, color: GebetaColors.plum),
+              child: loading
+                  ? const Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: GebetaColors.plum,
+                        ),
+                      ),
+                    )
+                  : Icon(icon, size: 20, color: GebetaColors.plum),
             ),
           ),
         ),
