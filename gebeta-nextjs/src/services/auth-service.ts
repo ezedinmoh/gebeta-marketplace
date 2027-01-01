@@ -114,10 +114,23 @@ export async function registerAccount(input: {
 
 export async function verifyAccount(email: string, code: string, _remember = false): Promise<Account> {
   const normalized = email.trim().toLowerCase();
-  await apiRequest<{ verified: boolean }>("/auth/verify-email", {
+  const res = await apiRequest<{
+    verified: boolean;
+    user?: {
+      id: string;
+      email: string;
+      phone: string | null;
+      name: string;
+      verified: boolean;
+      status: string;
+      roles: string[];
+      createdAt: string;
+    };
+  }>("/auth/verify-email", {
     method: "POST",
-    body: JSON.stringify({ email: normalized, code: code.trim() }),
+    body: JSON.stringify({ email: normalized, code: code.trim(), clientType: "web" }),
   });
+  if (res.user) return mapApiUserToAccount(res.user);
   const current = await getCurrentAccount();
   if (current) return current;
   return {

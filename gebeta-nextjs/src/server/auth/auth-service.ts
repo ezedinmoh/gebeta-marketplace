@@ -124,32 +124,27 @@ export async function registerUser(input: {
   };
 }
 
-export async function loginUser(input: {
-  email: string;
-  password: string;
+export async function createSessionForUser(input: {
+  userId: string;
   clientType: ClientType;
   userAgent?: string | null;
   deviceInfo?: string | null;
+  auditAction?: string;
 }): Promise<{
   user: AuthUserDTO;
   sessionToken: string;
   refreshToken?: string;
   expiresAt: string;
 }> {
-  const email = input.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({
-    where: { email },
+    where: { id: input.userId },
     include: { roles: { include: { role: true } } },
   });
-
-  if (!user || !verifyPassword(input.password, user.passwordHash)) {
-    throw new AuthError("INVALID_CREDENTIALS", "Invalid email or password.", 401);
+  if (!user) {
+    throw new AuthError("USER_NOT_FOUND", "Account not found.", 404);
   }
   if (user.status === "suspended") {
     throw new AuthError("ACCOUNT_SUSPENDED", "Your account is suspended. Contact Gebeta support.", 403);
-  }
-  if (!user.verified) {
-    throw new AuthError("EMAIL_NOT_VERIFIED", "Please verify your email before signing in.", 403);
   }
 
   const sessionToken = generateOpaqueToken(32);
@@ -181,7 +176,7 @@ export async function loginUser(input: {
   await prisma.auditLog.create({
     data: {
       actorId: user.id,
-      action: "user.login",
+      action: input.auditAction ?? "user.login",
       resource: "session",
       metadata: JSON.stringify({ clientType: input.clientType }),
     },
@@ -195,14 +190,62 @@ export async function loginUser(input: {
   };
 }
 
+export async function loginUser(input: {
+  email: string;
+  password: string;
+  clientType: ClientType;
+  userAgent?: string | null;
+  deviceInfo?: string | null;
+}): Promise<{
+  user: AuthUserDTO;
+  sessionToken: string;
+  refreshToken?: string;
+  expiresAt: string;
+}> {
+  const email = input.email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email },
+    include: { roles: { include: { role: true } } },
+  });
+
+  if (!user || !verifyPassword(input.password, user.passwordHash)) {
+    throw new AuthError("INVALID_CREDENTIALS", "Invalid email or password.", 401);
+  }
+  if (user.status === "suspended") {
+    throw new AuthError("ACCOUNT_SUSPENDED", "Your account is suspended. Contact Gebeta support.", 403);
+  }
+  if (!user.verified) {
+    throw new AuthError("EMAIL_NOT_VERIFIED", "Please verify your email before signing in.", 403);
+  }
+
+  return createSessionForUser({
+    userId: user.id,
+    clientType: input.clientType,
+    userAgent: input.userAgent,
+    deviceInfo: input.deviceInfo,
+    auditAction: "user.login",
+  });
+}
+
 export async function getUserBySessionToken(token: string | null | undefined): Promise<AuthUserDTO | null> {
   if (!token) return null;
-  const session = await prisma.session.findUnique({
-    where: { tokenHash: hashToken(token) },
-    include: {
-      user: { include: { roles: { include: { role: true } } } },
-    },
-  });
+  const query = () =>
+    prisma.session.findUnique({
+      where: { tokenHash: hashToken(token) },
+      include: {
+        user: { include: { roles: { include: { role: true } } } },
+      },
+    });
+  let session;
+  try {
+    session = await query();
+  } catch (err) {
+    // Retry once on transient Neon connection / wake-up errors.
+    const e = err as { code?: string; name?: string } | null;
+    if (e?.code !== "P1001" && e?.name !== "PrismaClientInitializationError") throw err;
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    session = await query();
+  }
 
   if (!session || session.revokedAt || session.expiresAt < new Date()) return null;
   if (session.user.status === "suspended") return null;

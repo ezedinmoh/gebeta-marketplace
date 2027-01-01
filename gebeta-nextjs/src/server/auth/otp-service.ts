@@ -102,10 +102,13 @@ function logEmailFailure(event: string, error: unknown): void {
   console.error(`[auth.${event}] email send failed`, { code: errCode });
 }
 
-export async function verifyEmailWithOtp(email: string, code: string): Promise<void> {
+export async function verifyEmailWithOtp(
+  email: string,
+  code: string,
+): Promise<{ userId: string | null; newlyVerified: boolean }> {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (!user) throw new AuthError("INVALID_OTP", "Verification code is invalid or expired.", 400);
-  if (user.verified) return;
+  if (user.verified) return { userId: user.id, newlyVerified: false };
 
   await consumeOtp(user.id, "EMAIL_VERIFICATION", code);
   await prisma.user.update({ where: { id: user.id }, data: { verified: true } });
@@ -114,6 +117,7 @@ export async function verifyEmailWithOtp(email: string, code: string): Promise<v
   } catch (error) {
     logEmailFailure("welcome", error);
   }
+  return { userId: user.id, newlyVerified: true };
 }
 
 export async function resendVerificationEmail(email: string): Promise<void> {
