@@ -29,6 +29,7 @@ import {
 import { login, registerAccount, resendVerificationCode, verifyAccount } from "@/services/auth-service";
 import { CodeEntry, useResendCountdown } from "./auth-code-entry";
 import { WorkspaceLoginOptions } from "./auth-workspace-logins";
+import { GoogleSignInButton } from "./google-sign-in-button";
 
 const emailArt = "/assets/email-verification.webp";
 export const successArt = "/assets/account-success.webp";
@@ -301,6 +302,27 @@ export function LoginPage() {
         <StatusMessage message={message} />
         <SubmitButton busy={busy}>Log In</SubmitButton>
       </form>
+      <GoogleSignInButton
+        text="continue_with"
+        disabled={busy}
+        onSuccess={async (signedIn) => {
+          setBusy(true);
+          setMessage(null);
+          await refresh();
+          markOnboardingComplete();
+          const returnTo = window.sessionStorage.getItem("gebeta.login.return");
+          window.sessionStorage.removeItem("gebeta.login.return");
+          await navigate({
+            to: signedIn.roles.some((role) => role !== "customer")
+              ? "/dashboard"
+              : returnTo?.startsWith("/profile")
+                ? returnTo
+                : "/",
+            replace: true,
+          });
+        }}
+        onError={(text) => setMessage({ text, error: true })}
+      />
       <p className="auth-switch">
         Don’t have an account? <Link to="/create-account">Create Account</Link>
       </p>
@@ -325,6 +347,7 @@ export function CreateAccountPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const { refresh } = useAccount();
   const navigate = useNavigate();
 
   function update<Key extends keyof typeof values>(key: Key, value: (typeof values)[Key]) {
@@ -450,6 +473,21 @@ export function CreateAccountPage() {
         <StatusMessage message={message} />
         <SubmitButton busy={busy}>Create Account</SubmitButton>
       </form>
+      <GoogleSignInButton
+        text="signup_with"
+        disabled={busy}
+        onSuccess={async (signedIn) => {
+          setBusy(true);
+          setMessage(null);
+          await refresh();
+          markOnboardingComplete();
+          await navigate({
+            to: signedIn.roles.some((role) => role !== "customer") ? "/dashboard" : "/",
+            replace: true,
+          });
+        }}
+        onError={(text) => setMessage({ text, error: true })}
+      />
       <p className="auth-switch">
         Already have an account? <Link to="/login">Log In</Link>
       </p>

@@ -220,6 +220,9 @@ class GebetaApiService {
   Future<Map<String, dynamic>> getOrder(String orderOrCheckoutId) =>
       client.get('/orders/${Uri.encodeComponent(orderOrCheckoutId)}');
 
+  Future<Map<String, dynamic>> getOrderTracking(String orderOrCheckoutId) =>
+      client.get('/orders/${Uri.encodeComponent(orderOrCheckoutId)}/tracking');
+
   Future<Map<String, dynamic>> cancelOrder({
     required String orderOrCheckoutId,
     required String reason,

@@ -9,6 +9,13 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2:3000/api/v1',
   );
 
+  /// Google OAuth Web Client ID used as `serverClientId` so the returned
+  /// ID token passes audience verification on `POST /api/v1/auth/google`.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue: '942756009949-62il4r3hsl4ba5r40g4rcpge92ehal8h.apps.googleusercontent.com',
+  );
+
   static const String storageDataKey = 'gebeta.data.v2';
   static const String storageSessionKey = 'gebeta.session.v1';
   static const String storageRecoveryKey = 'gebeta.recovery.v1';

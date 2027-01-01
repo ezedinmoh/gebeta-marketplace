@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Link, useNavigate } from "@/lib/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowLeft,
   Bike,
   Check,
@@ -13,22 +14,23 @@ import {
   Clock,
   Hash,
   Headphones,
-  MessageSquareText,
+  Maximize2,
+  PackageCheck,
   PackageSearch,
-  Phone,
   ReceiptText,
   ShieldCheck,
+  Store,
   UserRoundCheck,
 } from "lucide-react";
 import { MarketplaceShell } from "./marketplace";
-import { TrackingMap } from "./tracking-map";
-
+import { LiveDeliveryMap, type MapMarkerStop, type MapRiderMarker } from "./tracking/live-delivery-map";
+import { TrackingMapDialog } from "./tracking/tracking-map-dialog";
 import { SafeImage } from "./safe-image";
 import { useAccount } from "./account-store";
-
 import { formatPrice } from "@/lib/catalog";
-
-
+import { gebetaApi } from "@/lib/gebeta-api";
+import { formatFreshnessLabel } from "@/lib/maps/map-config";
+import type { CheckoutTrackingSnapshotDTO } from "@/server/delivery/tracking-domain";
 import {
   formatOrderDate,
   formatStepTime,
@@ -43,18 +45,19 @@ import {
   type HistoryFilter,
   type StatusTone,
 } from "@/lib/order-status";
-import { getVisibleOrder, setTrackingStage, trackOrderByNumber, visibleOrders } from "@/services/checkout-service";
+import { getVisibleOrder, trackOrderByNumber, visibleOrders } from "@/services/checkout-service";
 import { getAppData } from "@/services/app-store";
-
 import type { Order } from "@/services/types";
 
-export const paymentLabels = {
+export const paymentLabels: Record<string, string> = {
   PENDING: "Payment pending",
-  PENDING_VERIFICATION: "Receipt submitted · waiting for store verification",
+  PENDING_VERIFICATION: "Receipt submitted · waiting for verification",
   PAID: "Payment verified",
   FAILED: "Payment unsuccessful",
   CANCELLED: "Payment cancelled",
-  REJECTED: "Receipt rejected by the store",
+  REJECTED: "Receipt rejected",
+  REFUNDED: "Refunded",
+  PARTIALLY_REFUNDED: "Partially refunded",
 };
 
 const filterLabels: Record<HistoryFilter, string> = {
@@ -73,29 +76,58 @@ export const toneIcons: Record<StatusTone, typeof Check> = {
   cancelled: CircleX,
 };
 
+const SELLER_STATUS_LABELS: Record<string, string> = {
+  placed: "Awaiting seller confirmation",
+  accepted: "Preparing",
+  ready: "Ready for pickup",
+  picked_up: "Picked up · In transit",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
+
+const DELIVERY_STATUS_LABELS: Record<string, string> = {
+  unassigned: "Awaiting rider",
+  assigned: "Rider assigned",
+  accepted: "Rider accepted",
+  picked_up: "Picked up",
+  in_transit: "In transit",
+  arriving: "Arriving soon",
+  delivered: "Delivered",
+  failed: "Delivery failed",
+  returned: "Returned",
+  cancelled: "Cancelled",
+};
+
 export function useOrderUpdates() {
   const qc = useQueryClient();
   useEffect(() => {
     const refresh = () => {
       void qc.invalidateQueries({ queryKey: ["local-orders"] });
+      void qc.invalidateQueries({ queryKey: ["order-tracking"] });
     };
     window.addEventListener("storage", refresh);
     window.addEventListener("gebeta:orders", refresh);
     window.addEventListener("focus", refresh);
+    const onVisibility = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("gebeta:orders", refresh);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [qc]);
 }
 
-/** Re-renders twice a minute so arrival estimates stay current. */
 function useNow() {
   const [now, setNow] = useState(0);
   useEffect(() => {
     setNow(Date.now());
-    const timer = window.setInterval(() => { if(!document.hidden)setNow(Date.now()); }, 30_000);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setNow(Date.now());
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, []);
   return now;
@@ -129,14 +161,10 @@ export function PageFrame({ title, back, action, children }: { title: string; ba
   );
 }
 
-function Timeline({
+function ReadOnlyTimeline({
   order,
   now,
-  onSelect,
-  busy = false,
 }: {
-  onSelect?: (stage: number) => void;
-  busy?: boolean;
   order: Pick<Order, "status" | "rider_id" | "created_at" | "status_times" | "delivery_minutes">;
   now: number;
 }) {
@@ -147,30 +175,52 @@ function Timeline({
         const done = stage === 4 || index < stage;
         const current = index === stage && stage !== 4;
         const time = formatStepTime(stepTime(order, index), now);
-        const note = current ? (index === 3 ? `Arriving in ~ ${minutesRemaining(order, now)} min` : time || "In progress") : done ? time || "Complete" : "";
+        const note = current
+          ? index === 3
+            ? `Estimated window: ~${minutesRemaining(order, now)} min`
+            : time || "In progress"
+          : done
+            ? time || "Complete"
+            : "";
         return (
           <li key={step} className={done ? "is-done" : current ? "is-current" : ""} aria-current={current ? "step" : undefined}>
-            {onSelect ? (
-              <button type="button" aria-label={step} aria-pressed={index === stage} disabled={busy} onClick={() => onSelect(index)}>
-                <i aria-hidden="true">{done && <Check size={12} strokeWidth={3} />}</i>
-                <div>
-                  <strong>{step}</strong>
-                  {note && <small>{note}</small>}
-                </div>
-              </button>
-            ) : (
-              <>
-                <i aria-hidden="true">{done && <Check size={12} strokeWidth={3} />}</i>
-                <div>
-                  <strong>{step}</strong>
-                  {note && <small>{note}</small>}
-                </div>
-              </>
-            )}
+            <i aria-hidden="true">{done && <Check size={12} strokeWidth={3} />}</i>
+            <div>
+              <strong>{step}</strong>
+              {note && <small>{note}</small>}
+            </div>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+function SnapshotBanner({ snapshot }: { snapshot: CheckoutTrackingSnapshotDTO }) {
+  const icon = snapshot.aggregateStatus === "CANCELLED"
+    ? CircleX
+    : snapshot.aggregateStatus === "ACTION_REQUIRED"
+      ? AlertTriangle
+      : snapshot.aggregateStatus === "DELIVERED"
+        ? PackageCheck
+        : snapshot.aggregateStatus === "IN_TRANSIT" || snapshot.aggregateStatus === "PARTIALLY_DELIVERED"
+          ? Bike
+          : snapshot.aggregateStatus === "READY_FOR_PICKUP" || snapshot.aggregateStatus === "DELIVERY_ASSIGNED"
+            ? Clock
+            : snapshot.aggregateStatus === "IN_PROGRESS" || snapshot.aggregateStatus === "PARTIALLY_READY"
+              ? ChefHat
+              : ReceiptText;
+  const Icon = icon;
+  return (
+    <section className="ot-banner" role="status" aria-live="polite">
+      <span>
+        <Icon size={22} />
+      </span>
+      <div>
+        <strong>{snapshot.statusLabel}</strong>
+        <small>{snapshot.statusSummary}</small>
+      </div>
+    </section>
   );
 }
 
@@ -296,30 +346,298 @@ export function LiveTracking({ id }: { id: string }) {
   const account = useAccount();
   useOrderUpdates();
   const now = useNow();
-  const query = useQuery({
+  const [support, setSupport] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+
+  // Authoritative server tracking snapshot (polls every 15s while visible & active)
+  const serverQuery = useQuery({
+    queryKey: ["order-tracking", account.user?.id, id],
+    queryFn: async () => {
+      const res = await gebetaApi.orders.tracking(id);
+      return res.tracking;
+    },
+    enabled: account.ready && Boolean(account.user),
+    retry: 1,
+    refetchInterval: (query) => {
+      if (typeof document !== "undefined" && document.hidden) return false;
+      const status = query.state.data?.status;
+      if (status === "delivered" || status === "cancelled") return false;
+      return 15_000;
+    },
+  });
+
+  // Fallback to existing order view ONLY when server snapshot is unavailable
+  const fallbackQuery = useQuery({
     queryKey: ["local-orders", account.user?.id, id],
     queryFn: () => getVisibleOrder(id),
-    enabled: account.ready,
-    refetchInterval: 15_000,
+    enabled: account.ready && !serverQuery.isPending && !serverQuery.data,
   });
-  const [support, setSupport] = useState(false);
-  const [changing, setChanging] = useState(false);
-  const [changeError, setChangeError] = useState("");
-  const qc = useQueryClient();
-  async function selectStage(stage: number) {
-    if (changing) return;
-    setChanging(true);
-    setChangeError("");
-    try {
-      await setTrackingStage(id, stage);
-      await qc.invalidateQueries({ queryKey: ["local-orders"] });
-    } catch (cause) {
-      setChangeError(cause instanceof Error ? cause.message : "The status could not be saved.");
-    } finally {
-      setChanging(false);
-    }
+
+  const snapshot = serverQuery.data ?? null;
+
+  if (snapshot) {
+    const pickups: MapMarkerStop[] = snapshot.sellerOrders
+      .filter((so) => so.pickupLocation)
+      .map((so) => ({
+        id: so.businessId,
+        label: so.businessName,
+        lat: so.pickupLocation!.lat,
+        lng: so.pickupLocation!.lng,
+      }));
+
+    const riders: MapRiderMarker[] = snapshot.sellerOrders
+      .map((so) => {
+        const a = so.deliveryAssignment;
+        const loc = a?.latestLocation;
+        if (!a || !loc) return null;
+        return {
+          assignmentId: a.id,
+          name: a.rider.name,
+          status: a.status,
+          lat: loc.lat,
+          lng: loc.lng,
+          accuracy: loc.accuracy,
+          heading: loc.heading,
+          freshness: loc.freshness,
+          ageSeconds: loc.ageSeconds,
+          receivedAt: loc.receivedAt,
+        };
+      })
+      .filter((r): r is MapRiderMarker => Boolean(r));
+
+    const destination = snapshot.destination.location
+      ? {
+          lat: snapshot.destination.location.lat,
+          lng: snapshot.destination.location.lng,
+          address: snapshot.destination.address,
+        }
+      : null;
+
+    const hasMapCoordinates = Boolean(destination || pickups.length > 0 || riders.length > 0);
+    const activeAssignments = snapshot.sellerOrders.filter((so) => so.deliveryAssignment).length;
+    const isTerminal = snapshot.status === "delivered" || snapshot.status === "cancelled";
+
+    return (
+      <PageFrame
+        title="Live Tracking"
+        back={
+          <Link to="/orders" className="journey-icon" aria-label="Back to order history">
+            <ArrowLeft size={23} />
+          </Link>
+        }
+        action={
+          <button className="journey-icon" aria-label="Order support" aria-expanded={support} onClick={() => setSupport(!support)}>
+            <Headphones size={23} />
+          </button>
+        }
+      >
+        {support && (
+          <section className="ot-card ot-support" aria-label="Order support">
+            <strong>Need help with this order?</strong>
+            <p>Quote order {snapshot.orderNumber} when contacting Gebeta support.</p>
+          </section>
+        )}
+
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-xs">
+            <div>
+              <p className="text-xs font-medium text-gray-500">Order Reference</p>
+              <p className="font-mono text-sm font-bold text-[#42104F]">{snapshot.orderNumber}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {snapshot.sellerOrders.length > 1 && (
+                <span className="rounded-full bg-purple-50 px-2.5 py-1 text-[11px] font-semibold text-[#42104F]">
+                  {snapshot.sellerOrders.length} sellers
+                </span>
+              )}
+              {activeAssignments > 1 && (
+                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                  {activeAssignments} deliveries
+                </span>
+              )}
+            </div>
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={snapshot.aggregateStatus}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
+              <SnapshotBanner snapshot={snapshot} />
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Real geographical OpenStreetMap tracking map */}
+          {hasMapCoordinates && !isTerminal && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-[#1f1622]">Live Map</h2>
+                <button
+                  type="button"
+                  onClick={() => setMapOpen(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#42104F] hover:underline"
+                >
+                  <Maximize2 size={13} />
+                  Expand map
+                </button>
+              </div>
+              <LiveDeliveryMap
+                destination={destination}
+                pickups={pickups}
+                riders={riders}
+                height="320px"
+                showExpand
+                onExpand={() => setMapOpen(true)}
+              />
+            </div>
+          )}
+
+          {/* Independent multi-seller order cards */}
+          <div className="space-y-3">
+            <h2 className="text-sm font-bold text-[#1f1622]">
+              {snapshot.sellerOrders.length === 1 ? "Seller Order Progress" : "Seller Orders Progress"}
+            </h2>
+            {snapshot.sellerOrders.map((so) => {
+              const assignment = so.deliveryAssignment;
+              const loc = assignment?.latestLocation;
+              return (
+                <section key={so.id} className="rounded-2xl border border-black/10 bg-white p-4 shadow-xs space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#42104F]/10 text-[#42104F]">
+                        <Store size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[#1f1622]">{so.businessName}</p>
+                        <p className="text-xs text-gray-500">
+                          {so.items.reduce((acc, i) => acc + i.quantity, 0)} item(s) · {formatPrice(so.total)}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                        so.status === "cancelled"
+                          ? "bg-red-50 text-red-700"
+                          : so.status === "delivered"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : so.status === "picked_up"
+                              ? "bg-blue-50 text-blue-700"
+                              : so.status === "ready"
+                                ? "bg-purple-50 text-[#42104F]"
+                                : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {SELLER_STATUS_LABELS[so.status] ?? so.status}
+                    </span>
+                  </div>
+
+                  {/* Item breakdown */}
+                  <ul className="divide-y divide-black/5 text-xs">
+                    {so.items.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-2 py-1.5">
+                        <span className="truncate text-[#1f1622]">
+                          {item.quantity} × {item.name}
+                          {item.size ? ` (${item.size})` : ""}
+                        </span>
+                        <span className="shrink-0 text-gray-500 capitalize">
+                          {item.fulfillmentStatus.replaceAll("_", " ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Delivery assignment & GPS freshness */}
+                  <div className="rounded-xl bg-[#f8f5f0] p-3 text-xs">
+                    {assignment ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <Bike size={15} className="text-[#42104F]" />
+                          <div>
+                            <p className="font-semibold text-[#1f1622]">
+                              {assignment.rider.name} · {DELIVERY_STATUS_LABELS[assignment.status] ?? assignment.status}
+                            </p>
+                            <p className="text-[11px] text-gray-600">
+                              {loc
+                                ? formatFreshnessLabel(loc.freshness, loc.ageSeconds)
+                                : "Waiting for rider GPS signal"}
+                              {loc?.accuracy ? ` · ±${Math.round(loc.accuracy)}m` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        {assignment.failureReason && (
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                            {assignment.failureReason}
+                          </span>
+                        )}
+                      </div>
+                    ) : so.status === "cancelled" ? (
+                      <p className="text-gray-600">
+                        {so.cancelReason ? `Cancelled: ${so.cancelReason}` : "Order cancelled."}
+                      </p>
+                    ) : (
+                      <p className="text-gray-600">Delivery partner not assigned yet.</p>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* Separate Payment Status card */}
+          <section className="ot-notice" role="status">
+            <ShieldCheck size={16} />
+            <span>
+              <strong>Payment:</strong> {paymentLabels[snapshot.payment.status] ?? snapshot.payment.status} ({snapshot.payment.method})
+            </span>
+          </section>
+
+          {/* Status Event History */}
+          {snapshot.events.length > 0 && (
+            <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-xs">
+              <h2 className="mb-3 text-sm font-bold text-[#1f1622]">Activity Timeline</h2>
+              <ol className="space-y-2.5 text-xs">
+                {snapshot.events.map((ev) => (
+                  <li key={ev.id} className="flex items-start justify-between gap-3 border-l-2 border-[#42104F]/20 pl-3">
+                    <div>
+                      <p className="font-semibold text-[#1f1622] capitalize">
+                        {ev.businessName} · {ev.status.replaceAll("_", " ")}
+                      </p>
+                      {ev.note && <p className="text-gray-500">{ev.note}</p>}
+                    </div>
+                    <time className="shrink-0 text-[11px] text-gray-500">
+                      {new Date(ev.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          <Link className="ot-primary" to="/orders/$id" params={{ id: snapshot.checkoutId }}>
+            View Order Details
+          </Link>
+        </div>
+
+        {mapOpen && (
+          <TrackingMapDialog
+            open={mapOpen}
+            onOpenChange={setMapOpen}
+            title={`Live Map · ${snapshot.orderNumber}`}
+            subtitle={snapshot.destination.address}
+            destination={destination}
+            pickups={pickups}
+            riders={riders}
+          />
+        )}
+      </PageFrame>
+    );
   }
-  const order = query.data;
+
+  // Fallback for local/demo orders when backend tracking snapshot isn't present
+  const order = fallbackQuery.data;
   const data = getAppData();
   const rider = data.riders.find((item) => item.id === order?.rider_id);
   const storeName = data.vendors.find((vendor) => vendor.id === order?.shop_id)?.name ?? "Local store";
@@ -334,7 +652,7 @@ export function LiveTracking({ id }: { id: string }) {
       : stage === 4
         ? { icon: Check, title: "Your order has been delivered!", sub: formatStepTime(stepTime(order, 4), now) || "Enjoy your meal" }
         : stage === 3
-          ? { icon: Clock, title: "Your order is on the way!", sub: `Arriving in about ${minutesRemaining(order, now)} min` }
+          ? { icon: Clock, title: "Your order is on the way!", sub: `Estimated window: ~${minutesRemaining(order, now)} min` }
           : stage === 2
             ? { icon: UserRoundCheck, title: "A delivery partner is assigned", sub: `${rider?.name ?? "Your partner"} is collecting your order` }
             : stage === 1
@@ -361,112 +679,59 @@ export function LiveTracking({ id }: { id: string }) {
           <p>
             Quote order {orderNumber(order.id)} when you contact {storeName} or Gebeta support.
           </p>
-          {order.checkout && <p>We’ll reach you on {order.checkout.phone} if your partner needs directions.</p>}
         </section>
       )}
       <OrderStateMessage
-        pending={query.isPending}
-        error={Boolean(query.error)}
-        retry={() => void query.refetch()}
-        missing={!query.isPending && !query.error && !order}
+        pending={serverQuery.isPending || fallbackQuery.isPending}
+        error={Boolean(serverQuery.error && fallbackQuery.error)}
+        retry={() => {
+          void serverQuery.refetch();
+          void fallbackQuery.refetch();
+        }}
+        missing={!serverQuery.isPending && !fallbackQuery.isPending && !snapshot && !order}
       />
       {order && banner && (
         <div className={`ot-live ot-stage-${stage === -1 ? "cancelled" : stage}`}>
           <div className="ot-live-visual">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={stage} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-              <div className="ot-scene" aria-hidden="true">
-                <span className="ot-skyline" />
-                <span className="ot-road" />
-                <img
-                  src={stage >= 2 ? "/assets/delivery-rider-illustration.webp" : "/assets/track-parcel.webp"}
-                  alt=""
-                  width={768}
-                  height={768}
-                  decoding="async"
-                />
+            <section className="ot-banner" role="status">
+              <span>
+                <banner.icon size={22} />
+              </span>
+              <div>
+                <strong>{banner.title}</strong>
+                <small>{banner.sub}</small>
               </div>
-
-              <section className="ot-banner" role="status">
-                <span>
-                  <banner.icon size={22} />
-                </span>
-                <div>
-                  <strong>{banner.title}</strong>
-                  <small>{banner.sub}</small>
-                </div>
-              </section>
-
-
-            </motion.div>
-          </AnimatePresence>
-          {stage >= 0 && <TrackingMap order={order}/>}
+            </section>
+            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Live GPS is unavailable for this order preview. Sign in to view real-time server tracking.
+            </p>
           </div>
           <div className="ot-live-summary">
-          {changeError && (
-            <p className="journey-error" role="alert">
-              {changeError}
-            </p>
-          )}
-          <section className="ot-card ot-progress">
-            {stage >= 2 && rider ? (
-              <div className="ot-rider">
-                <span className="ot-avatar" aria-hidden="true">
-                  {rider.name
-                    .split(" ")
-                    .map((part) => part[0])
-                    .slice(0, 2)
-                    .join("")}
-                </span>
-                <div>
-                  <strong>{rider.name}</strong>
-                  <small>Gebeta delivery partner</small>
-                </div>
-                <button aria-label="Call about this delivery" onClick={() => setSupport(true)}>
-                  <Phone size={18} />
-                </button>
-                <button aria-label="Message about this delivery" onClick={() => setSupport(true)}>
-                  <MessageSquareText size={18} />
-                </button>
+            <section className="ot-card ot-progress">
+              <div className={`ot-stage-pill ot-tone-${statusBadge(order).tone}`}>
+                {(() => {
+                  const Icon = toneIcons[statusBadge(order).tone];
+                  return <Icon size={18} />;
+                })()}
+                {statusBadge(order).label}
               </div>
-            ) : stage >= 0 && stage < 4 ? (
-              <div className="ot-rider is-waiting">
-                <span className="ot-avatar" aria-hidden="true">
-                  <Bike size={22} />
-                </span>
-                <div>
-                  <strong>Delivery partner</strong>
-                  <small>Appears here as soon as one is assigned.</small>
-                </div>
-              </div>
-            ) : null}
+              {stage === -1 ? (
+                <p className="ot-cancelled-note">Placed {formatOrderDate(order.created_at)}. Check your payment details with the store.</p>
+              ) : (
+                <ReadOnlyTimeline order={order} now={now} />
+              )}
+            </section>
 
-            <div className={`ot-stage-pill ot-tone-${statusBadge(order).tone}`}>
-              {(() => {
-                const Icon = toneIcons[statusBadge(order).tone];
-                return <Icon size={18} />;
-              })()}
-              {statusBadge(order).label}
-            </div>
-
-            {stage === -1 ? (
-              <p className="ot-cancelled-note">Placed {formatOrderDate(order.created_at)}. Check your payment details with the store.</p>
-            ) : (
-              <><nav className="tracking-progress-v11" aria-label="Choose tracking progress">{trackingSteps.map((step,index)=><button key={step} type="button" aria-label={`Set progress: ${step}`} aria-pressed={stage===index} className={index<=stage?'is-complete':''} disabled={changing} onClick={()=>void selectStage(index)} onKeyDown={event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();void selectStage(Math.max(0,Math.min(4,index+(event.key==='ArrowRight'?1:-1))));}}}>{index+1}</button>)}</nav><Timeline order={order} now={now} onSelect={(step) => void selectStage(step)} busy={changing} /></>
+            {unpaid && stage >= 0 && stage < 4 && (
+              <p className="ot-notice" role="status">
+                <ShieldCheck size={16} />
+                {paymentLabels[order.checkout!.paymentStatus] ?? order.checkout!.paymentStatus}. The store starts once payment is confirmed.
+              </p>
             )}
-          </section>
 
-          {unpaid && stage >= 0 && stage < 4 && (
-            <p className="ot-notice" role="status">
-              <ShieldCheck size={16} />
-              {paymentLabels[order.checkout!.paymentStatus]}. The store starts once payment is confirmed.
-            </p>
-          )}
-
-          <Link className="ot-primary" to="/orders/$id" params={{ id: order.id }}>
-            {stage === 4 ? "Rate Your Order · Order Again" : "View Order Details"}
-          </Link>
-          {stage === 4 && <h2 className="ot-section-title">Order Delivered!</h2>}
+            <Link className="ot-primary" to="/orders/$id" params={{ id: order.id }}>
+              View Order Details
+            </Link>
           </div>
         </div>
       )}
@@ -590,7 +855,7 @@ export function TrackAnyOrder({ code }: { code: string }) {
                     </div>
                   )}
                 </dl>
-                {found.status === "cancelled" ? <p className="ot-cancelled-note">This order was cancelled.</p> : <Timeline order={found} now={now} />}
+                {found.status === "cancelled" ? <p className="ot-cancelled-note">This order was cancelled.</p> : <ReadOnlyTimeline order={found} now={now} />}
                 {found.ownOrderId && (
                   <div className="ot-found-links">
                     {found.status !== "delivered" && found.status !== "cancelled" && (

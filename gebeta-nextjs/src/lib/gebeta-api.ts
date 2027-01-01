@@ -284,6 +284,11 @@ export const gebetaApi = {
         method: "POST",
         body: JSON.stringify({ ...input, clientType: "web" }),
       }),
+    loginWithGoogle: (idToken: string) =>
+      apiRequest<{ user: ApiUser; expiresAt: string }>("/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ idToken, clientType: "web" }),
+      }),
     logout: () =>
       apiRequest<{ loggedOut: boolean }>("/auth/logout", {
         method: "POST",
@@ -362,6 +367,10 @@ export const gebetaApi = {
         body: JSON.stringify(input),
       }),
     get: (idOrCode: string) => apiRequest<{ checkout: ApiCheckout; orders: ApiSellerOrder[]; payment: ApiPayment | null }>(`/orders/${idOrCode}`),
+    tracking: (idOrCode: string) =>
+      apiRequest<{ tracking: import("@/server/delivery/tracking-domain").CheckoutTrackingSnapshotDTO }>(
+        `/orders/${encodeURIComponent(idOrCode)}/tracking`,
+      ),
     cancel: (id: string, reason: string) =>
       apiRequest<{ checkout: ApiCheckout }>(`/orders/${id}/cancel`, {
         method: "POST",

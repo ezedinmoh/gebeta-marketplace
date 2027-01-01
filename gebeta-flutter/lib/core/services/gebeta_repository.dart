@@ -95,6 +95,31 @@ class GebetaRepository {
     return account;
   }
 
+  /// Signs in via `POST /api/v1/auth/google` using a verified Google ID token.
+  Future<Account> loginWithGoogleIdToken(String idToken) async {
+    final data = await api.loginWithGoogle(idToken: idToken, deviceInfo: 'gebeta-flutter');
+    final user = (data['user'] as Map<String, dynamic>?) ?? const {};
+    final roles = ((user['roles'] as List<dynamic>?) ?? const ['customer'])
+        .map((r) => r.toString())
+        .toList();
+    final account = Account(
+      id: (user['id'] as String?) ?? '',
+      email: (user['email'] as String?) ?? '',
+      password: '',
+      name: (user['name'] as String?) ?? '',
+      phone: (user['phone'] as String?) ?? '',
+      roles: roles,
+      verified: user['verified'] == true,
+      createdAt: (user['createdAt'] as String?) ?? DateTime.now().toUtc().toIso8601String(),
+    );
+    updateAppData((appData) {
+      appData.accounts.removeWhere((a) => a.id == account.id || a.email == account.email);
+      appData.accounts.add(account);
+    });
+    _createSession(account.id, true);
+    return account;
+  }
+
   /// Revokes mobile session via `POST /api/v1/auth/logout` and clears local tokens.
   Future<void> signOutWithApi() async {
     try {
@@ -223,6 +248,10 @@ class GebetaRepository {
   /// Fetches order/checkout detail via `GET /api/v1/orders/{id}`.
   Future<Map<String, dynamic>> getOrderFromApi(String orderOrCheckoutId) =>
       api.getOrder(orderOrCheckoutId);
+
+  /// Fetches authoritative tracking snapshot via `GET /api/v1/orders/{id}/tracking`.
+  Future<Map<String, dynamic>> getOrderTrackingFromApi(String orderOrCheckoutId) =>
+      api.getOrderTracking(orderOrCheckoutId);
 
   /// Cancels an order/checkout via `POST /api/v1/orders/{id}/cancel`.
   Future<Map<String, dynamic>> cancelOrderWithApi({

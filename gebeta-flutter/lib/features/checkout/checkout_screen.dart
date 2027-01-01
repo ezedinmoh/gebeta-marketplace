@@ -158,35 +158,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final account = context.read<GebetaAccountState>();
     final cartSnapshot = shopping.cart.toList();
     try {
-      final orders = GebetaRepository.instance.submitCheckout(cartSnapshot, _draft, _requestId);
+      String? targetOrderId;
       if (account.isSignedIn && cartSnapshot.isNotEmpty) {
-        unawaited(
-          GebetaRepository.instance
-              .placeOrderWithApi(
-                requestId: _requestId,
-                address: _draft.address,
-                zone: _draft.zone,
-                paymentMethod: _draft.method,
-                promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
-                items: cartSnapshot
-                    .map((item) => {
-                          'productId': item.product.id,
-                          'quantity': item.quantity,
-                        })
-                    .toList(),
-              )
-              .catchError((_) => <String, dynamic>{}),
+        // Await authoritative backend checkout placement BEFORE navigating or clearing cart.
+        final apiResult = await GebetaRepository.instance.placeOrderWithApi(
+          requestId: _requestId,
+          address: _draft.address,
+          zone: _draft.zone,
+          paymentMethod: _draft.method,
+          promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
+          items: cartSnapshot
+              .map((item) => {
+                    'productId': item.product.id,
+                    'quantity': item.quantity,
+                  })
+              .toList(),
         );
+        final checkout = apiResult['checkout'];
+        if (checkout is Map<String, dynamic> && checkout['id'] is String) {
+          targetOrderId = checkout['id'] as String;
+        }
+        if (targetOrderId == null || targetOrderId.isEmpty) {
+          throw Exception('Order could not be confirmed by the server. Please try again.');
+        }
+      } else {
+        // Signed-out demo/local mode only.
+        final orders = GebetaRepository.instance.submitCheckout(cartSnapshot, _draft, _requestId);
+        targetOrderId = orders.first.id;
       }
-      final first = orders.first;
       final orderedShort = shopping.cart.isNotEmpty ? shopping.cart.first.product.short : 'your order';
       _placed = true;
       shopping.clearCartAndMarkOrdered(orderedShort);
-      ordersState.markCelebrate(first.id);
+      ordersState.markCelebrate(targetOrderId);
       ordersState.refresh();
       GebetaRepository.instance.completeCheckoutAttempt();
       if (mounted) {
-        context.go('/order-placed/${first.id}');
+        context.go('/order-placed/$targetOrderId');
       }
       return true;
     } catch (e) {

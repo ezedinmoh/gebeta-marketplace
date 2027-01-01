@@ -14,6 +14,7 @@ import '../../core/widgets/gebeta_image.dart';
 import '../../core/widgets/gebeta_logo.dart';
 import '../../core/widgets/gebeta_widgets.dart';
 import 'auth_shared.dart';
+import 'google_auth_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -141,6 +142,19 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
         const SizedBox(height: 12),
         GebetaPrimaryButton(label: 'Log In', busy: _busy, onPressed: _submit),
+        GoogleAuthButton(
+          disabled: _busy,
+          onSuccess: (_) async {
+            context.read<GebetaAccountState>().refresh();
+            if (mounted) context.go('/');
+          },
+          onError: (err) {
+            setState(() {
+              _msg = err;
+              _isError = true;
+            });
+          },
+        ),
         const SizedBox(height: 14),
         const GebetaDemoNotice(
           text: 'Accounts are saved on this phone only. Tap a ready-made account to fill it in:\nCustomer',
@@ -371,6 +385,17 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
         ],
         const SizedBox(height: 14),
         GebetaPrimaryButton(label: 'Create Account', busy: _busy, onPressed: _submit),
+        GoogleAuthButton(
+          label: 'Sign up with Google',
+          disabled: _busy,
+          onSuccess: (_) async {
+            context.read<GebetaAccountState>().refresh();
+            if (mounted) context.go('/');
+          },
+          onError: (err) {
+            setState(() => _msg = err);
+          },
+        ),
         AuthSwitchLine(
           text: 'Already have an account?',
           action: 'Log In',

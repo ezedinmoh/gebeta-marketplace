@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/config/app_config.dart';
 import '../../core/data/catalog_data.dart';
 import '../../core/models/models.dart';
+import '../../core/models/tracking_models.dart';
 import '../../core/services/gebeta_repository.dart';
 import '../../core/state/gebeta_state.dart';
 import '../../core/theme/gebeta_theme.dart';
@@ -20,6 +21,7 @@ import '../../core/widgets/gebeta_tab_bar.dart';
 import '../../core/widgets/gebeta_widgets.dart';
 import '../../core/widgets/journey_frame.dart';
 import '../../core/widgets/order_widgets.dart';
+import '../../core/widgets/osm_tracking_map.dart';
 import '../checkout/checkout_screen.dart';
 
 const _filterLabels = {
@@ -481,27 +483,232 @@ class LiveTrackingScreen extends StatefulWidget {
   State<LiveTrackingScreen> createState() => _LiveTrackingScreenState();
 }
 
-class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
+class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBindingObserver {
   bool _support = false;
   DateTime _now = DateTime.now();
   Timer? _clock;
+  Timer? _pollTimer;
+  CheckoutTrackingSnapshot? _snapshot;
+  bool _loadingSnapshot = false;
+  bool _appResumed = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _clock = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (mounted && _appResumed) setState(() => _now = DateTime.now());
+    });
+    unawaited(_fetchSnapshot());
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted || !_appResumed) return;
+      final status = _snapshot?.status;
+      if (status == 'delivered' || status == 'cancelled') return;
+      unawaited(_fetchSnapshot());
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appResumed = state == AppLifecycleState.resumed;
+    if (_appResumed && mounted) {
+      unawaited(_fetchSnapshot());
+    }
+  }
+
+  Future<void> _fetchSnapshot() async {
+    if (_loadingSnapshot) return;
+    setState(() => _loadingSnapshot = true);
+    try {
+      final res = await GebetaRepository.instance.getOrderTrackingFromApi(widget.orderId);
+      final raw = res['tracking'];
+      if (mounted && raw is Map<String, dynamic>) {
+        setState(() {
+          _snapshot = CheckoutTrackingSnapshot.fromJson(raw);
+        });
+      }
+    } catch (_) {
+      // Keep local/demo fallback when offline or viewing an unauthenticated demo order.
+    } finally {
+      if (mounted) setState(() => _loadingSnapshot = false);
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
+    _pollTimer?.cancel();
     super.dispose();
+  }
+
+  Widget _buildServerSnapshotView(BuildContext context, CheckoutTrackingSnapshot snapshot) {
+    TrackedLocation? primaryRiderLoc;
+    String? primaryRiderName;
+    final pickups = <({String label, TrackedLatLng location})>[];
+    for (final so in snapshot.sellerOrders) {
+      if (so.pickupLocation != null) {
+        pickups.add((label: so.businessName, location: so.pickupLocation!));
+      }
+      if (primaryRiderLoc == null && so.deliveryAssignment?.latestLocation != null) {
+        primaryRiderLoc = so.deliveryAssignment!.latestLocation;
+        primaryRiderName = so.deliveryAssignment!.riderName;
+      }
+    }
+    final hasMapData =
+        snapshot.destinationLocation != null || pickups.isNotEmpty || primaryRiderLoc != null;
+    final isTerminal = snapshot.status == 'delivered' || snapshot.status == 'cancelled';
+
+    return JourneyFrame(
+      title: 'Live Tracking',
+      backLabel: 'Back to order history',
+      onBack: () => context.canPop() ? context.pop() : context.go('/orders'),
+      activeTab: 'orders',
+      action: GebetaIconCircleButton(
+        icon: LucideIcons.refreshCw,
+        label: 'Refresh tracking',
+        onPressed: _fetchSnapshot,
+      ),
+      children: [
+        GebetaJourneyCard(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Order Reference', style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk)),
+                    Text(snapshot.orderNumber, style: GebetaText.body(size: 15, weight: FontWeight.w700, color: GebetaColors.plum)),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: GebetaColors.search,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    snapshot.statusLabel,
+                    style: GebetaText.body(size: 11.5, weight: FontWeight.w700, color: GebetaColors.plum),
+                  ),
+                ),
+              ],
+            ),
+            if (snapshot.statusSummary.isNotEmpty)
+              Text(snapshot.statusSummary, style: GebetaText.body(size: 13, color: GebetaColors.mutedInk)),
+          ],
+        ),
+        if (hasMapData && !isTerminal)
+          OsmTrackingMap(
+            destination: snapshot.destinationLocation,
+            pickups: pickups,
+            riderLocation: primaryRiderLoc,
+            riderName: primaryRiderName,
+          ),
+        Text(
+          snapshot.sellerOrders.length == 1 ? 'Seller Order Progress' : 'Seller Orders Progress (${snapshot.sellerOrders.length})',
+          style: GebetaText.body(size: 15, weight: FontWeight.w700),
+        ),
+        for (final so in snapshot.sellerOrders)
+          GebetaJourneyCard(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(so.businessName, style: GebetaText.body(size: 14.5, weight: FontWeight.w700)),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: GebetaColors.search,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      so.status.replaceAll('_', ' ').toUpperCase(),
+                      style: GebetaText.body(size: 10, weight: FontWeight.w700, color: GebetaColors.plum),
+                    ),
+                  ),
+                ],
+              ),
+              for (final item in so.items)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${item.quantity} × ${item.name}${item.size != null ? ' (${item.size})' : ''}',
+                        style: GebetaText.body(size: 12.5),
+                      ),
+                    ),
+                    Text(
+                      item.fulfillmentStatus,
+                      style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
+                    ),
+                  ],
+                ),
+              const Divider(color: GebetaColors.line, height: 6),
+              if (so.deliveryAssignment != null)
+                Row(
+                  children: [
+                    const Icon(LucideIcons.bike, size: 16, color: GebetaColors.plum),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${so.deliveryAssignment!.riderName} · ${so.deliveryAssignment!.status.replaceAll('_', ' ')}',
+                            style: GebetaText.body(size: 12.5, weight: FontWeight.w600),
+                          ),
+                          Text(
+                            so.deliveryAssignment!.latestLocation?.freshnessLabel ?? 'Waiting for rider GPS signal',
+                            style: GebetaText.body(size: 11, color: GebetaColors.mutedInk),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Text(
+                  so.status == 'cancelled'
+                      ? (so.cancelReason ?? 'Order cancelled.')
+                      : 'Delivery partner not assigned yet.',
+                  style: GebetaText.body(size: 12, color: GebetaColors.mutedInk),
+                ),
+            ],
+          ),
+        GebetaJourneyCard(
+          children: [
+            Row(
+              children: [
+                const Icon(LucideIcons.shieldCheck, size: 18, color: GebetaColors.greenDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Payment: ${paymentStatusLabels[snapshot.paymentStatus] ?? snapshot.paymentStatus} (${snapshot.paymentMethod})',
+                    style: GebetaText.body(size: 12.5, weight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        GebetaPrimaryButton(
+          label: 'View Order Details',
+          onPressed: () => context.push('/orders/${snapshot.checkoutId}'),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_snapshot != null) {
+      return _buildServerSnapshotView(context, _snapshot!);
+    }
     final ordersState = context.watch<GebetaOrdersState>();
     final catalog = context.watch<GebetaCatalogState>();
     final order = ordersState.getOrder(widget.orderId);
@@ -893,12 +1100,17 @@ class _TrackScreenState extends State<TrackScreen> {
   late TextEditingController _ctrl;
   String _code = '';
   String _hint = '';
+  PublicTrackResult? _apiTracked;
+  bool _loading = false;
 
   @override
   void initState() {
     super.initState();
     _code = widget.initialCode;
     _ctrl = TextEditingController(text: widget.initialCode);
+    if (_code.isNotEmpty) {
+      unawaited(_submit());
+    }
   }
 
   @override
@@ -916,19 +1128,22 @@ class _TrackScreenState extends State<TrackScreen> {
     setState(() {
       _hint = '';
       _code = next;
+      _loading = true;
+      _apiTracked = null;
     });
     try {
       final result = await GebetaRepository.instance.trackOrderFromApi(next);
       final tracked = result['tracked'];
       if (!mounted) return;
       if (tracked is Map<String, dynamic>) {
-        final status = (tracked['status'] as String?) ?? '';
-        if (status.isNotEmpty) {
-          setState(() => _hint = 'Live status: $status');
-        }
+        setState(() {
+          _apiTracked = PublicTrackResult.fromJson(tracked);
+        });
       }
     } catch (_) {
-      // Keep local tracking lookup when offline or unreached.
+      // Keep local tracking lookup fallback when offline or unreached.
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -936,7 +1151,10 @@ class _TrackScreenState extends State<TrackScreen> {
   Widget build(BuildContext context) {
     // Subscribe so live demo progress updates the lookup view.
     context.watch<GebetaOrdersState>();
-    final found = _code.isNotEmpty ? GebetaRepository.instance.trackOrderByNumber(_code) : null;
+    final apiFound = _apiTracked;
+    final found = _code.isNotEmpty && apiFound == null
+        ? GebetaRepository.instance.trackOrderByNumber(_code)
+        : null;
     final now = DateTime.now();
 
     return JourneyFrame(
@@ -966,8 +1184,62 @@ class _TrackScreenState extends State<TrackScreen> {
           error: _hint.isNotEmpty ? _hint : null,
           onSubmitted: (_) => _submit(),
         ),
-        GebetaPrimaryButton(label: 'Track Order', onPressed: _submit),
-        if (_code.isNotEmpty)
+        GebetaPrimaryButton(label: _loading ? 'Looking up…' : 'Track Order', onPressed: _submit),
+        if (_code.isNotEmpty && apiFound != null)
+          GebetaJourneyCard(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Order ${apiFound.number}', style: GebetaText.body(size: 16, weight: FontWeight.w700)),
+                        if (apiFound.createdAt.isNotEmpty)
+                          Text(formatOrderDate(apiFound.createdAt), style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: GebetaColors.search,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      apiFound.statusLabel,
+                      style: GebetaText.body(size: 11.5, weight: FontWeight.w700, color: GebetaColors.plum),
+                    ),
+                  ),
+                ],
+              ),
+              if (apiFound.statusSummary.isNotEmpty)
+                Text(apiFound.statusSummary, style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk)),
+              const Divider(color: GebetaColors.line, height: 6),
+              _Fact('Sellers', '${apiFound.sellerCount}'),
+              _Fact('Delivery area', apiFound.zone),
+              _Fact('Items', '${apiFound.itemCount}'),
+              _Fact('Estimated delivery', '${apiFound.deliveryMinutes}–${apiFound.deliveryMinutes + 10} min'),
+              for (final seller in apiFound.sellers)
+                _Fact(
+                  seller.businessName,
+                  seller.status.replaceAll('_', ' ').toUpperCase(),
+                ),
+              if (apiFound.ownCheckoutId != null) ...[
+                if (apiFound.status != 'delivered' && apiFound.status != 'cancelled')
+                  GebetaPrimaryButton(
+                    label: 'Track Live Order',
+                    onPressed: () => context.push('/orders/${apiFound.ownCheckoutId}/live'),
+                  ),
+                GebetaOutlineButton(
+                  label: 'View Order Details',
+                  onPressed: () => context.push('/orders/${apiFound.ownCheckoutId}'),
+                ),
+              ],
+            ],
+          )
+        else if (_code.isNotEmpty && !_loading)
           if (found == null)
             GebetaJourneyCard(
               children: [
