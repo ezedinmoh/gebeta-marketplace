@@ -201,7 +201,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
     customerName,
     vendorName,
     riderName,
-    onQuickView: (order) => setSelectedId(order.id),
+    onQuickView: (order) => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } }),
     onFullDetails: (order) => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } }),
     onAdvance: handleAdvanceStatus,
     onAssign: (order) => setAssignTarget(order),
@@ -393,7 +393,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
               : "Try adjusting your search, date range, or status filters."
           }
           {...(unifiedOrders.length > 0 ? { onClearFilters: clearFilters } : {})}
-          onRowClick={(order) => setSelectedId(order.id)}
+          onRowClick={(order) => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } })}
           bulkActions={[
             { label: "Accept selected new", onRun: (rows) => void runBulkAccept(rows) },
             {
@@ -450,7 +450,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
               <article
                 key={order.id}
                 className="gd-sa-card"
-                onClick={() => setSelectedId(order.id)}
+                onClick={() => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } })}
                 style={{
                   padding: 16,
                   display: "flex",
@@ -523,7 +523,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
                       type="button"
                       className="gd-secondary"
                       style={{ fontSize: 12, padding: "6px 10px" }}
-                      onClick={() => setSelectedId(order.id)}
+                      onClick={() => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } })}
                     >
                       View
                     </button>
