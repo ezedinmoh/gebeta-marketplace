@@ -30,6 +30,48 @@ class ProductDetailScreen extends StatefulWidget {
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
 
+/// Derives a harmonious pastel background + rich accent color from a product name
+/// so every item in the carousel smoothly transitions to a color matching the food/drink.
+({Color bg, Color accent}) _productPaletteForName(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('avocado') || n.contains('mint') || n.contains('mojito') || n.contains('lime') || n.contains('matcha') || n.contains('salad') || n.contains('veggie') || n.contains('vegetable') || n.contains('spinach') || n.contains('green')) {
+    return (bg: const Color(0xFFE6F4E7), accent: const Color(0xFF2E6F3E));
+  }
+  if (n.contains('strawberry') || n.contains('watermelon') || n.contains('berry') || n.contains('hibiscus') || n.contains('rose') || n.contains('cherry') || n.contains('pink')) {
+    return (bg: const Color(0xFFFCE8EE), accent: const Color(0xFFB4325B));
+  }
+  if (n.contains('mango') || n.contains('orange') || n.contains('pineapple') || n.contains('passion') || n.contains('papaya') || n.contains('peach') || n.contains('carrot') || n.contains('tamarind')) {
+    return (bg: const Color(0xFFFFEFE0), accent: const Color(0xFFC45B17));
+  }
+  if (n.contains('banana') || n.contains('lemon') || n.contains('ginger') || n.contains('honey') || n.contains('vanilla') || n.contains('white cake') || n.contains('butter')) {
+    return (bg: const Color(0xFFFFF8DC), accent: const Color(0xFF9C7212));
+  }
+  if (n.contains('coffee') || n.contains('espresso') || n.contains('latte') || n.contains('mocha') || n.contains('cappuccino') || n.contains('macchiato') || n.contains('americano') || n.contains('chocolate') || n.contains('cocoa') || n.contains('brownie') || n.contains('tiramisu')) {
+    return (bg: const Color(0xFFF3EAE3), accent: const Color(0xFF6B4226));
+  }
+  if (n.contains('water') || n.contains('sparkling') || n.contains('ice') || n.contains('mint tea') || n.contains('blue')) {
+    return (bg: const Color(0xFFE6F2FA), accent: const Color(0xFF1E5F8A));
+  }
+  if (n.contains('tea') || n.contains('chai') || n.contains('caramel') || n.contains('cinnamon') || n.contains('baklava') || n.contains('croissant') || n.contains('muffin') || n.contains('cookie') || n.contains('cake') || n.contains('pastry')) {
+    return (bg: const Color(0xFFF7EBE4), accent: const Color(0xFF8C4A2F));
+  }
+  if (n.contains('pizza') || n.contains('burger') || n.contains('sandwich') || n.contains('wrap') || n.contains('shawarma') || n.contains('pasta') || n.contains('tibs') || n.contains('chicken') || n.contains('beef') || n.contains('egg') || n.contains('foul') || n.contains('firfir')) {
+    return (bg: const Color(0xFFFBECE4), accent: const Color(0xFFA64123));
+  }
+  if (n.contains('date') || n.contains('plum') || n.contains('grape') || n.contains('spris') || n.contains('milk') || n.contains('smoothie') || n.contains('yogurt')) {
+    return (bg: const Color(0xFFF3EBF8), accent: const Color(0xFF5E2B7A));
+  }
+  const fallbacks = <({Color bg, Color accent})>[
+    (bg: Color(0xFFF3EBF8), accent: Color(0xFF5E2B7A)),
+    (bg: Color(0xFFE6F4E7), accent: Color(0xFF2E6F3E)),
+    (bg: Color(0xFFFFEFE0), accent: Color(0xFFC45B17)),
+    (bg: Color(0xFFE6F2FA), accent: Color(0xFF1E5F8A)),
+    (bg: Color(0xFFFCE8EE), accent: Color(0xFFB4325B)),
+  ];
+  final hash = name.codeUnits.fold<int>(0, (acc, c) => acc + c);
+  return fallbacks[hash % fallbacks.length];
+}
+
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final ScrollController _scroll = ScrollController();
   late String _activeId;
@@ -134,9 +176,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       3,
     );
 
-    final bgColor = GebetaColors.parseHex(product.tint, GebetaColors.forProductTone(product.tone));
-    final inkColor = product.ink == 'light' ? GebetaColors.ivory : GebetaColors.ink;
-    final accentColor = GebetaColors.parseHex(product.accent, GebetaColors.plum);
+    final palette = _productPaletteForName(product.name);
+    final bgColor = palette.bg;
+    final inkColor = GebetaColors.ink;
+    final accentColor = palette.accent;
     final topPad = MediaQuery.paddingOf(context).top;
     final tabSpace = gebetaTabBarSpace(context);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
