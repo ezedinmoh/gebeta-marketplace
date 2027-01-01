@@ -54,6 +54,12 @@ export function OrderQuickViewDrawer({
   onReviewReceipt: (approve: boolean) => void;
 }) {
   const vendor = data.vendors.find((item) => item.id === order.shop_id);
+  const siblings = order.checkout_id
+    ? data.orders.filter((item) => item.checkout_id === order.checkout_id)
+    : order.parent_code
+      ? data.orders.filter((item) => item.parent_code === order.parent_code)
+      : [order];
+  const isMultiSeller = siblings.length > 1;
   const customer = data.accounts.find((item) => item.id === order.customer_id);
   const rider = data.riders.find((item) => item.id === order.rider_id);
   const refund = data.refunds.find((item) => item.orderId === order.id);
@@ -64,6 +70,9 @@ export function OrderQuickViewDrawer({
   const latestNote = order.notes?.[0];
   const notification = notificationPreviewForStatus(order, order.status);
   const total = orderGrandTotal(order);
+  const totalItemCount = isMultiSeller
+    ? siblings.reduce((sum, s) => sum + s.items.reduce((acc, i) => acc + i.quantity, 0), 0)
+    : order.items.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
     <DetailDrawer
@@ -131,52 +140,132 @@ export function OrderQuickViewDrawer({
           />
         </SectionPanel>
 
-        {/* 3. Business */}
-        <SectionPanel
-          title="Business"
-          action={
-            vendor && (
-              <Link
-                className="gd-text-btn"
-                to="/dashboard/businesses/$id"
-                params={{ id: vendor.id }}
-              >
-                Profile <ArrowRight size={13} aria-hidden="true" />
-              </Link>
-            )
-          }
-        >
-          <DetailList
-            items={[
-              ["Name", vendor?.name ?? order.shop_id],
-              ["Location", vendor?.location ?? order.zone],
-            ]}
-          />
-        </SectionPanel>
+        {/* 3. Business / Sellers */}
+        {isMultiSeller ? (
+          <SectionPanel title={`Sellers in this order (${siblings.length})`}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {siblings.map((sib) => {
+                const sibVendor = data.vendors.find((item) => item.id === sib.shop_id);
+                return (
+                  <div
+                    key={sib.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      border: "1px solid var(--gd-line, #efe8f1)",
+                    }}
+                  >
+                    <div>
+                      <strong>{sibVendor?.name ?? sib.shop_id}</strong>
+                      <div style={{ fontSize: 12, opacity: 0.72 }}>
+                        {sib.items.reduce((s, i) => s + i.quantity, 0)} items · {formatPrice(sib.subtotal)}
+                      </div>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Status value={sib.status} domain="order" />
+                      {sibVendor && (
+                        <Link
+                          className="gd-text-btn"
+                          to="/dashboard/businesses/$id"
+                          params={{ id: sibVendor.id }}
+                        >
+                          Profile <ArrowRight size={13} aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </SectionPanel>
+        ) : (
+          <SectionPanel
+            title="Business"
+            action={
+              vendor && (
+                <Link
+                  className="gd-text-btn"
+                  to="/dashboard/businesses/$id"
+                  params={{ id: vendor.id }}
+                >
+                  Profile <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              )
+            }
+          >
+            <DetailList
+              items={[
+                ["Name", vendor?.name ?? order.shop_id],
+                ["Location", vendor?.location ?? order.zone],
+              ]}
+            />
+          </SectionPanel>
+        )}
 
         {/* 4. Order items */}
-        <SectionPanel title={`Order items (${order.items.reduce((s, i) => s + i.quantity, 0)})`}>
-          <div className="gd-sa-item-list">
-            {order.items.map((item, idx) => {
-              const product = data.products.find((entry) => entry.id === item.productId);
-              return (
-                <div className="gd-sa-item-row" key={`${item.productId}-${item.size}-${idx}`}>
-                  <SafeImage
-                    className="gd-thumb"
-                    src={product?.image ?? vendor?.cover}
-                    alt={item.name}
-                  />
-                  <div>
-                    <strong>{item.name}</strong>
-                    <small>
-                      {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
-                    </small>
+        <SectionPanel title={`Order items (${totalItemCount})`}>
+          {isMultiSeller ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {siblings.map((sib) => {
+                const sibVendor = data.vendors.find((item) => item.id === sib.shop_id);
+                return (
+                  <div key={sib.id} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5 }}>
+                      <strong>{sibVendor?.name ?? sib.shop_id}</strong>
+                      <Status value={sib.status} domain="order" />
+                    </div>
+                    <div className="gd-sa-item-list">
+                      {sib.items.map((item, idx) => {
+                        const product = data.products.find((entry) => entry.id === item.productId);
+                        return (
+                          <div className="gd-sa-item-row" key={`${sib.id}-${item.productId}-${item.size}-${idx}`}>
+                            <SafeImage
+                              className="gd-thumb"
+                              src={product?.image ?? sibVendor?.cover}
+                              alt={item.name}
+                            />
+                            <div>
+                              <strong>{item.name}</strong>
+                              <small>
+                                {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
+                              </small>
+                            </div>
+                            <b>{formatPrice(item.unitPrice * item.quantity)}</b>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <b>{formatPrice(item.unitPrice * item.quantity)}</b>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="gd-sa-item-list">
+              {order.items.map((item, idx) => {
+                const product = data.products.find((entry) => entry.id === item.productId);
+                return (
+                  <div className="gd-sa-item-row" key={`${item.productId}-${item.size}-${idx}`}>
+                    <SafeImage
+                      className="gd-thumb"
+                      src={product?.image ?? vendor?.cover}
+                      alt={item.name}
+                    />
+                    <div>
+                      <strong>{item.name}</strong>
+                      <small>
+                        {item.size} · {formatPrice(item.unitPrice)} × {item.quantity}
+                      </small>
+                    </div>
+                    <b>{formatPrice(item.unitPrice * item.quantity)}</b>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </SectionPanel>
 
         {/* 5. Financial summary */}

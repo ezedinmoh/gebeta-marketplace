@@ -5,23 +5,31 @@ import {
   Bike,
   CheckCircle2,
   Download,
+  LayoutGrid,
+  List,
   MoreHorizontal,
   RefreshCw,
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
-import { displayOrderNumber, orderNumber } from "@/lib/order-status";
+import { displayOrderNumber, formatOrderDate } from "@/lib/order-status";
 import {
   DEFAULT_ORDER_FILTERS,
   ORDER_TAB_LABELS,
   canCancelOrder,
   countActiveOrderFilters,
+  derivePaymentStatus,
   filterOrders,
   getTabCounts,
+  groupUnifiedOrders,
+  nextActionLabel,
+  nextOrderStatus,
   orderGrandTotal,
+  orderItemCount,
   type OrderFilters,
   type OrderTab,
+  type UnifiedOrderSummary,
 } from "@/services/dashboard/order-rules";
 import { execute } from "@/services/dashboard/actions";
 import type { Order, OrderStatus } from "@/services/types";
@@ -43,6 +51,8 @@ import {
   FilterChips,
   MetricCard,
   PageHeader,
+  RelativeTime,
+  Status,
   useSuperAdminRange,
 } from "./ui";
 
@@ -65,6 +75,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
   const [receiptDecision, setReceiptDecision] = useState<{ order: Order; approve: boolean } | null>(null);
   const [actionError, setActionError] = useState("");
   const [bulkPending, setBulkPending] = useState(false);
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
 
   useEffect(() => {
     setActionError("");
@@ -75,6 +86,8 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
     [filters, days],
   );
 
+  const unifiedOrders = useMemo(() => groupUnifiedOrders(data.orders), [data.orders]);
+
   const vendorName = (id: string) => data.vendors.find((v) => v.id === id)?.name ?? id;
   const customerName = (order: Order) =>
     order.checkout?.name ?? data.accounts.find((a) => a.id === order.customer_id)?.name ?? "Guest customer";
@@ -82,19 +95,21 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
     id ? (data.riders.find((r) => r.id === id)?.name ?? "Assigned") : "Unassigned";
 
   const scopedForTabs = useMemo(
-    () => filterOrders(data.orders, data.vendors, data.accounts, fullFilters, nowMs, { ignoreTab: true }),
-    [data.orders, data.vendors, data.accounts, fullFilters, nowMs],
+    () => filterOrders(unifiedOrders, data.vendors, data.accounts, fullFilters, nowMs, { ignoreTab: true }),
+    [unifiedOrders, data.vendors, data.accounts, fullFilters, nowMs],
   );
   const filteredOrders = useMemo(
-    () => filterOrders(data.orders, data.vendors, data.accounts, fullFilters, nowMs),
-    [data.orders, data.vendors, data.accounts, fullFilters, nowMs],
+    () => filterOrders(unifiedOrders, data.vendors, data.accounts, fullFilters, nowMs),
+    [unifiedOrders, data.vendors, data.accounts, fullFilters, nowMs],
   );
   const tabCounts = useMemo(() => getTabCounts(scopedForTabs), [scopedForTabs]);
-  const selectedOrder = selectedId ? data.orders.find((o) => o.id === selectedId) ?? null : null;
+  const selectedOrder = selectedId
+    ? unifiedOrders.find((o) => o.id === selectedId) ?? data.orders.find((o) => o.id === selectedId) ?? null
+    : null;
 
   const paymentMethods = useMemo(
-    () => Array.from(new Set(data.orders.map((o) => o.payment_method))).toSorted(),
-    [data.orders],
+    () => Array.from(new Set(unifiedOrders.map((o) => o.payment_method).filter(Boolean))).toSorted(),
+    [unifiedOrders],
   );
   const activeFilterCount = countActiveOrderFilters(filters);
 
@@ -233,9 +248,41 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
     <div className="gd-sa-page-stack">
       <PageHeader
         title="Orders"
-        description={`Manage and monitor all marketplace orders · ${data.orders.length.toLocaleString()} total · Updated ${new Date(lastUpdatedIso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`}
+        description={`Manage and monitor all marketplace orders · ${unifiedOrders.length.toLocaleString()} unified · Updated ${new Date(lastUpdatedIso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}`}
         actions={
           <>
+            <div
+              role="group"
+              aria-label="Orders layout view"
+              style={{
+                display: "inline-flex",
+                border: "1px solid var(--gd-line, #e8e0ea)",
+                borderRadius: 10,
+                overflow: "hidden",
+                background: "#fff",
+              }}
+            >
+              <button
+                type="button"
+                className={viewMode === "table" ? "gd-primary" : "gd-secondary"}
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                style={{ border: 0, borderRadius: 0, paddingInline: 10 }}
+              >
+                <List size={15} aria-hidden="true" />
+                Table
+              </button>
+              <button
+                type="button"
+                className={viewMode === "grid" ? "gd-primary" : "gd-secondary"}
+                aria-pressed={viewMode === "grid"}
+                onClick={() => setViewMode("grid")}
+                style={{ border: 0, borderRadius: 0, paddingInline: 10 }}
+              >
+                <LayoutGrid size={15} aria-hidden="true" />
+                Grid
+              </button>
+            </div>
             <button
               type="button"
               className="gd-secondary"
@@ -322,42 +369,162 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
         />
       )}
 
-      <DataTable
-        rows={filteredOrders}
-        columns={columns}
-        viewKey="orders"
-        getId={(o) => o.id}
-        loading={refresh.isPending || bulkPending}
-        caption="Platform orders table"
-        emptyTitle={data.orders.length === 0 ? "No orders yet" : "No orders match these filters"}
-        emptyText={
-          data.orders.length === 0
-            ? "Orders placed on the marketplace will appear here."
-            : "Try adjusting your search, date range, or status filters."
-        }
-        {...(data.orders.length > 0 ? { onClearFilters: clearFilters } : {})}
-        onRowClick={(order) => setSelectedId(order.id)}
-        bulkActions={[
-          { label: "Accept selected new", onRun: (rows) => void runBulkAccept(rows) },
-          {
-            label: "Cancel eligible",
-            destructive: true,
-            onRun: (rows) => {
-              const eligible = rows.filter(canCancelOrder);
-              if (!eligible.length) {
-                toast.error("Selected orders are already delivered or cancelled.");
-                return;
-              }
-              setCancelTarget(eligible);
+      {viewMode === "table" ? (
+        <DataTable
+          rows={filteredOrders}
+          columns={columns}
+          viewKey="orders"
+          getId={(o) => o.id}
+          loading={refresh.isPending || bulkPending}
+          caption="Platform orders table"
+          emptyTitle={unifiedOrders.length === 0 ? "No orders yet" : "No orders match these filters"}
+          emptyText={
+            unifiedOrders.length === 0
+              ? "Orders placed on the marketplace will appear here."
+              : "Try adjusting your search, date range, or status filters."
+          }
+          {...(unifiedOrders.length > 0 ? { onClearFilters: clearFilters } : {})}
+          onRowClick={(order) => setSelectedId(order.id)}
+          bulkActions={[
+            { label: "Accept selected new", onRun: (rows) => void runBulkAccept(rows) },
+            {
+              label: "Cancel eligible",
+              destructive: true,
+              onRun: (rows) => {
+                const eligible = rows.filter(canCancelOrder);
+                if (!eligible.length) {
+                  toast.error("Selected orders are already delivered or cancelled.");
+                  return;
+                }
+                setCancelTarget(eligible);
+              },
             },
-          },
-          {
-            label: "Export selected",
-            onRun: (rows) =>
-              downloadOrdersCsv(rows, vendorName, customerName, riderName, "gebeta-orders-selected.csv"),
-          },
-        ]}
-      />
+            {
+              label: "Export selected",
+              onRun: (rows) =>
+                downloadOrdersCsv(rows, vendorName, customerName, riderName, "gebeta-orders-selected.csv"),
+            },
+          ]}
+        />
+      ) : filteredOrders.length === 0 ? (
+        <section className="gd-sa-card" style={{ padding: 32, textAlign: "center" }}>
+          <h3 style={{ margin: 0 }}>{unifiedOrders.length === 0 ? "No orders yet" : "No orders match these filters"}</h3>
+          <p style={{ marginTop: 6, opacity: 0.72 }}>
+            {unifiedOrders.length === 0
+              ? "Orders placed on the marketplace will appear here."
+              : "Try adjusting your search, date range, or status filters."}
+          </p>
+          {unifiedOrders.length > 0 && (
+            <button type="button" className="gd-secondary" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </section>
+      ) : (
+        <section
+          aria-label="Platform orders grid"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))",
+            gap: 14,
+          }}
+        >
+          {filteredOrders.map((order) => {
+            const u = order as Partial<UnifiedOrderSummary>;
+            const nextStatus = nextOrderStatus(order.status);
+            const storeLabel =
+              u.sellerShopIds && u.sellerShopIds.length > 1
+                ? `${vendorName(u.sellerShopIds[0]!)} +${u.sellerShopIds.length - 1} more`
+                : vendorName(order.shop_id);
+            const count = orderItemCount(order);
+            return (
+              <article
+                key={order.id}
+                className="gd-sa-card"
+                onClick={() => setSelectedId(order.id)}
+                style={{
+                  padding: 16,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <div>
+                    <strong style={{ fontSize: 15 }}>{displayOrderNumber(order)}</strong>
+                    <div style={{ fontSize: 12, opacity: 0.7 }}>
+                      {formatOrderDate(order.created_at)} · <RelativeTime date={order.created_at} />
+                    </div>
+                  </div>
+                  <Status value={order.status} domain="order" />
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 13 }}>
+                  <strong>{customerName(order)}</strong>
+                  <span style={{ fontSize: 12, opacity: 0.72 }}>{order.checkout?.phone ?? order.zone}</span>
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 8,
+                    fontSize: 12.5,
+                    padding: "10px 0",
+                    borderTop: "1px solid var(--gd-line, #efe8f1)",
+                    borderBottom: "1px solid var(--gd-line, #efe8f1)",
+                  }}
+                >
+                  <div>
+                    <span style={{ display: "block", fontSize: 11, opacity: 0.65 }}>Business</span>
+                    <strong>{storeLabel}</strong>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ display: "block", fontSize: 11, opacity: 0.65 }}>Items</span>
+                    <strong>{count} {count === 1 ? "item" : "items"}</strong>
+                  </div>
+                  <div>
+                    <span style={{ display: "block", fontSize: 11, opacity: 0.65 }}>Method</span>
+                    <strong style={{ textTransform: "capitalize" }}>{order.payment_method || "—"}</strong>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ display: "block", fontSize: 11, opacity: 0.65 }}>Payment</span>
+                    <Status value={derivePaymentStatus(order)} domain="payment" />
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div>
+                    <span style={{ display: "block", fontSize: 11, opacity: 0.65 }}>Total</span>
+                    <strong style={{ fontSize: 15 }}>{formatPrice(orderGrandTotal(order))}</strong>
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                    {nextStatus && (
+                      <button
+                        type="button"
+                        className="gd-primary"
+                        style={{ fontSize: 12, padding: "6px 10px" }}
+                        onClick={() => setStatusTarget({ order, next: nextStatus })}
+                      >
+                        {nextActionLabel(order.status)}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="gd-secondary"
+                      style={{ fontSize: 12, padding: "6px 10px" }}
+                      onClick={() => setSelectedId(order.id)}
+                    >
+                      View
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
 
       {selectedOrder && (
         <OrderQuickViewDrawer

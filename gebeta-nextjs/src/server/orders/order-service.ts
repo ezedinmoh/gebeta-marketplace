@@ -940,7 +940,13 @@ export async function listAdminCheckouts(input: {
       ...(input.status ? { status: input.status } : {}),
     },
     include: {
-      orders: { select: { id: true, businessId: true, status: true, subtotal: true, total: true, createdAt: true } },
+      orders: {
+        include: {
+          items: true,
+          statusEvents: { orderBy: { createdAt: "asc" } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
       payment: true,
     },
     orderBy: { createdAt: "desc" },

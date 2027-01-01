@@ -43,7 +43,7 @@ export function sellerOrderToUi(order: ApiSellerOrder, checkout?: ApiCheckout | 
     status: order.status,
     address: order.address,
     zone: order.zone,
-    payment_method: order.paymentMethod,
+    payment_method: order.paymentMethod || co?.paymentProvider || "transfer",
     subtotal: order.subtotal ?? 0,
     delivery_fee: order.deliveryFee ?? 0,
     discount: order.discount ?? 0,

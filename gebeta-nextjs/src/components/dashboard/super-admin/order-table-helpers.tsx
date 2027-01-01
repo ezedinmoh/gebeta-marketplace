@@ -14,6 +14,7 @@ import {
   paymentReference,
   type DatePreset,
   type OrderFilters,
+  type UnifiedOrderSummary,
 } from "@/services/dashboard/order-rules";
 import type { DashboardData } from "@/services/dashboard/repository";
 import type { Order, OrderStatus } from "@/services/types";
@@ -275,8 +276,26 @@ export function buildOrderColumns({
       id: "business",
       label: "Business",
       sortValue: (o) => vendorName(o.shop_id),
-      exportValue: (o) => vendorName(o.shop_id),
-      render: (o) => vendorName(o.shop_id),
+      exportValue: (o) => {
+        const u = o as Partial<UnifiedOrderSummary>;
+        if (u.sellerShopIds && u.sellerShopIds.length > 1) {
+          return u.sellerShopIds.map((id) => vendorName(id)).join(", ");
+        }
+        return vendorName(o.shop_id);
+      },
+      render: (o) => {
+        const u = o as Partial<UnifiedOrderSummary>;
+        if (u.sellerShopIds && u.sellerShopIds.length > 1) {
+          const names = u.sellerShopIds.map((id) => vendorName(id));
+          return (
+            <>
+              <span>{names[0]}</span>
+              <small>+{names.length - 1} more {names.length - 1 === 1 ? "store" : "stores"}</small>
+            </>
+          );
+        }
+        return vendorName(o.shop_id);
+      },
     },
     {
       id: "items",

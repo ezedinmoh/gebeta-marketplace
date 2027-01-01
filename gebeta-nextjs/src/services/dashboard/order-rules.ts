@@ -127,6 +127,66 @@ export function orderItemCount(order: Pick<Order, "items">): number {
   return order.items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
+const UNIFIED_STATUS_RANK: Record<Order["status"], number> = {
+  placed: 0,
+  accepted: 1,
+  ready: 2,
+  picked_up: 3,
+  delivered: 4,
+  cancelled: 5,
+};
+
+export interface UnifiedOrderSummary extends Order {
+  sellerOrderCount: number;
+  sellerShopIds: string[];
+  hasMixedStatuses: boolean;
+}
+
+/**
+ * Group child seller Order rows sharing the same checkout_id / parent_code into one
+ * unified order row for the Super Admin dashboard so each `#GBT...` order ID appears once,
+ * with combined item count, combined totals, and all seller shop IDs.
+ */
+export function groupUnifiedOrders(orders: Order[]): UnifiedOrderSummary[] {
+  const buckets = new Map<string, Order[]>();
+  for (const order of orders) {
+    const key = order.checkout_id ?? order.parent_code ?? order.id;
+    const existing = buckets.get(key);
+    if (existing) existing.push(order);
+    else buckets.set(key, [order]);
+  }
+  const result: UnifiedOrderSummary[] = [];
+  for (const group of buckets.values()) {
+    const lead = group[0]!;
+    const active = group.filter((o) => o.status !== "cancelled");
+    const basis = active.length > 0 ? active : group;
+    const uniqueStatuses = new Set(basis.map((o) => o.status));
+    const unifiedStatus = basis.reduce<Order["status"]>((lowest, current) => {
+      return UNIFIED_STATUS_RANK[current.status] < UNIFIED_STATUS_RANK[lowest]
+        ? current.status
+        : lowest;
+    }, basis[0]!.status);
+    const sellerShopIds = Array.from(new Set(group.map((o) => o.shop_id)));
+    result.push({
+      ...lead,
+      status: unifiedStatus,
+      items: group.flatMap((o) => o.items),
+      subtotal: group.reduce((sum, o) => sum + (o.subtotal ?? 0), 0),
+      delivery_fee: group.reduce((sum, o) => sum + (o.delivery_fee ?? 0), 0),
+      discount: group.reduce((sum, o) => sum + (o.discount ?? 0), 0),
+      payment_method:
+        lead.payment_method ||
+        group.find((o) => o.payment_method)?.payment_method ||
+        lead.checkout?.provider ||
+        "transfer",
+      sellerOrderCount: group.length,
+      sellerShopIds,
+      hasMixedStatuses: uniqueStatuses.size > 1,
+    });
+  }
+  return result.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
 export function orderSourceLabel(order: Pick<Order, "demo" | "source">): string {
   if (order.source === "demo" || order.demo) return "Demo marketplace";
   return "Gebeta marketplace";
