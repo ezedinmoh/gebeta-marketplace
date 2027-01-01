@@ -20,3 +20,5 @@ next-env.d.ts
 *.db-journal
 # Private receipt uploads (server-side storage adapter)
 private/
+.vercel
+.env*
