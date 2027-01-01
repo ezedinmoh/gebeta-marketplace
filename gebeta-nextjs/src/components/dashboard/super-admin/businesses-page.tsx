@@ -367,7 +367,7 @@ export function SuperAdminBusinessesPage({ data, section }: SuperAdminPageProps)
               rows={filteredVendors}
               viewKey="businesses-v2"
               getId={(vendor) => vendor.id}
-              onRowClick={(vendor) => setSelectedId(vendor.id)}
+              onRowClick={(vendor) => void navigate({ to: "/dashboard/businesses/$id", params: { id: vendor.id } })}
               bulkActions={[
                 { label: "Export selected", onRun: (rows) => exportBusinesses(rows) },
                 {
