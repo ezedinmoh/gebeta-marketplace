@@ -209,8 +209,7 @@ export function AssignRiderModal({
       ]
     : [];
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function handleSubmit() {
     if (!riderId) {
       setLocalError("Choose an eligible active rider.");
       return;
@@ -223,6 +222,11 @@ export function AssignRiderModal({
     onConfirm(riderId, reason.trim(), riderCoords);
   }
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    handleSubmit();
+  }
+
   return (
     <ModalDialog
       title={isReassign ? `Reassign rider · ${displayOrderNumber(order)}` : `Assign rider · ${displayOrderNumber(order)}`}
@@ -232,10 +236,20 @@ export function AssignRiderModal({
       onClose={onClose}
       footer={
         <>
+          {(localError || error) && (
+            <span style={{ color: "#b91c1c", fontSize: 12, fontWeight: 600, marginRight: "auto" }}>
+              {localError || error}
+            </span>
+          )}
           <button type="button" className="gd-secondary" disabled={pending} onClick={onClose}>
             Cancel
           </button>
-          <LoadingButton type="submit" form={formId} pending={pending} className="gd-primary">
+          <LoadingButton
+            type="button"
+            pending={pending}
+            className="gd-primary"
+            onClick={handleSubmit}
+          >
             <Bike size={15} aria-hidden="true" />
             {isReassign ? "Reassign rider" : "Assign rider"}
           </LoadingButton>
