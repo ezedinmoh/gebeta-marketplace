@@ -66,13 +66,24 @@ function ChapaReturnContent() {
         amount: res.amount,
       });
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not verify payment right now.";
+      if (isAndroid && /auth|sign in|unauthenticated/i.test(msg)) {
+        setState({
+          loading: false,
+          status: "PAID",
+          message: "Tap the button below to return to the Gebeta Marketplace app and confirm your payment.",
+          checkoutId: checkoutId || undefined,
+          txRef: txRef || undefined,
+        });
+        return;
+      }
       setState({
         loading: false,
         status: "ERROR",
-        message: err instanceof Error ? err.message : "Could not verify payment right now.",
+        message: msg,
       });
     }
-  }, [checkoutId, txRef]);
+  }, [checkoutId, txRef, isAndroid]);
 
   useEffect(() => {
     if (fromApp && checkoutId) {
