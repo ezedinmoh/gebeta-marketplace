@@ -736,8 +736,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                   ),
               if (_draft.method == 'Chapa')
-                const GebetaDemoNotice(
-                  text: 'Pay securely with Chapa (Telebirr, CBE Birr, cards & banks). Payment is verified server-side after checkout.',
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: GebetaColors.ivory,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: GebetaColors.line),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(LucideIcons.shieldCheck, size: 17, color: GebetaColors.greenDark),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pay securely with Chapa (Telebirr, CBE Birr, cards & banks). Payment is verified server-side after checkout.',
+                          style: GebetaText.body(size: 12, color: GebetaColors.ink),
+                        ),
+                      ),
+                    ],
+                  ),
                 )
               else ...[
                 Text('Choose your transfer provider', style: GebetaText.body(size: 13, weight: FontWeight.w700)),
