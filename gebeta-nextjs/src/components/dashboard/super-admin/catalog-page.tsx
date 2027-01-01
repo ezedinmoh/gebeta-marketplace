@@ -236,7 +236,7 @@ export function SuperAdminCatalogPage({ data, section }: SuperAdminPageProps) {
             rows={filtered}
             viewKey="catalog-v2"
             getId={(p) => p.id}
-            onRowClick={(p) => setQuickId(p.id)}
+            onRowClick={(p) => setEditorState({ open: true, product: p })}
             bulkActions={[
               {
                 label: "Send to Bulk Operations",
