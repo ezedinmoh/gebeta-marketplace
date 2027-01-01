@@ -31,7 +31,7 @@ class _MarketShellState extends State<MarketShell> {
   final ScrollController _scroll = ScrollController();
   final TextEditingController _query = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
-  double _progress = 0;
+  final ValueNotifier<double> _progress = ValueNotifier<double>(0);
   bool _searching = false;
 
   @override
@@ -47,8 +47,8 @@ class _MarketShellState extends State<MarketShell> {
     if (!_scroll.hasClients) return;
     final max = _scroll.position.maxScrollExtent;
     final next = max > 0 ? (_scroll.offset / max).clamp(0.0, 1.0) : 0.0;
-    if ((next - _progress).abs() > 0.008) {
-      setState(() => _progress = next);
+    if ((next - _progress.value).abs() > 0.008) {
+      _progress.value = next;
     }
   }
 
@@ -56,6 +56,7 @@ class _MarketShellState extends State<MarketShell> {
   void dispose() {
     _scroll.removeListener(_updateProgress);
     _scroll.dispose();
+    _progress.dispose();
     _query.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -135,7 +136,7 @@ class _MarketplaceHeader extends StatelessWidget {
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final double progress;
+  final ValueNotifier<double> progress;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
   final VoidCallback onSubmitted;
@@ -320,9 +321,12 @@ class _MarketplaceHeader extends StatelessWidget {
             width: double.infinity,
             color: GebetaColors.line,
             alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: progress,
-              child: Container(height: 2, color: GebetaColors.orange),
+            child: ValueListenableBuilder<double>(
+              valueListenable: progress,
+              builder: (_, value, _) => FractionallySizedBox(
+                widthFactor: value,
+                child: Container(height: 2, color: GebetaColors.orange),
+              ),
             ),
           ),
         ],
