@@ -75,11 +75,20 @@ function ChapaReturnContent() {
 
   useEffect(() => {
     if (fromApp && checkoutId) {
-      window.location.href = appDeepLink;
-      return;
+      setState({
+        loading: false,
+        status: "PAID",
+        message: "Returning to Gebeta Marketplace to verify your payment. If the app doesn't open automatically, tap the button below.",
+        checkoutId,
+        txRef: txRef || undefined,
+      });
+      const timer = setTimeout(() => {
+        window.location.href = appDeepLink;
+      }, 250);
+      return () => clearTimeout(timer);
     }
     void verify();
-  }, [fromApp, checkoutId, appDeepLink, verify]);
+  }, [fromApp, checkoutId, txRef, appDeepLink, verify]);
 
   const isPaid = state.status === "PAID";
   const isPending = state.status === "PENDING";
@@ -102,13 +111,15 @@ function ChapaReturnContent() {
           <h1 style={{ fontSize: 24, marginBottom: 8 }}>
             {state.loading
               ? "Verifying Payment…"
-              : isPaid
-                ? "Payment Verified"
-                : isPending
-                  ? "Payment Pending"
-                  : state.status === "CANCELLED"
-                    ? "Payment Cancelled"
-                    : "Payment Not Confirmed"}
+              : fromApp
+                ? "Return to Gebeta App"
+                : isPaid
+                  ? "Payment Verified"
+                  : isPending
+                    ? "Payment Pending"
+                    : state.status === "CANCELLED"
+                      ? "Payment Cancelled"
+                      : "Payment Not Confirmed"}
           </h1>
           <p style={{ color: "#555", marginBottom: 16 }}>{state.message}</p>
           {state.parentCode && (
@@ -123,29 +134,32 @@ function ChapaReturnContent() {
             <p style={{ fontWeight: 700, marginBottom: 20 }}>{formatPrice(state.amount)}</p>
           )}
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-            {fromApp && (
-              <a className="journey-primary" href={appDeepLink}>
+            {fromApp ? (
+              <a className="journey-primary" href={appDeepLink} style={{ width: "100%", justifyContent: "center" }}>
                 Open Gebeta App
               </a>
-            )}
-            {!fromApp && !isPaid && (
-              <button
-                type="button"
-                className="journey-secondary"
-                disabled={state.loading}
-                onClick={() => void verify()}
-              >
-                <RefreshCw size={15} /> Check again
-              </button>
-            )}
-            {state.checkoutId ? (
-              <Link className="journey-primary" to="/order-placed/$id" params={{ id: state.checkoutId }}>
-                View order
-              </Link>
             ) : (
-              <Link className="journey-primary" to="/orders">
-                My orders
-              </Link>
+              <>
+                {!isPaid && (
+                  <button
+                    type="button"
+                    className="journey-secondary"
+                    disabled={state.loading}
+                    onClick={() => void verify()}
+                  >
+                    <RefreshCw size={15} /> Check again
+                  </button>
+                )}
+                {state.checkoutId ? (
+                  <Link className="journey-primary" to="/order-placed/$id" params={{ id: state.checkoutId }}>
+                    View order
+                  </Link>
+                ) : (
+                  <Link className="journey-primary" to="/orders">
+                    My orders
+                  </Link>
+                )}
+              </>
             )}
           </div>
         </section>
