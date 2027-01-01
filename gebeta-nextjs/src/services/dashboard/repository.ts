@@ -154,8 +154,24 @@ export function scopeData(data: AppData, accountId: string, role: ReturnType<typ
         : null,
   };
 }
-export async function readDashboard(resource: Resource) {
-  const { account, role } = await authorized(resource);
+const DASHBOARD_CACHE_TTL_MS = 15_000;
+type CachedDashboardPayload = {
+  account: { id: string; name: string; email: string; phone: string };
+  role: NonNullable<ReturnType<typeof staffRole>>;
+  fetchedAt: number;
+  data: Awaited<ReturnType<typeof fetchDashboardPayload>>;
+};
+let cachedDashboard: CachedDashboardPayload | null = null;
+let inflightDashboard: Promise<CachedDashboardPayload> | null = null;
+
+export function invalidateDashboardCache() {
+  cachedDashboard = null;
+}
+
+async function fetchDashboardPayload(
+  account: Awaited<ReturnType<typeof authorized>>["account"],
+  role: NonNullable<ReturnType<typeof staffRole>>,
+) {
   const data = getAppData();
   // Payments for new storefront orders are derived, never represented as provider-confirmed.
   const missing = data.orders.filter((o) => !data.payments.some((p) => p.orderId === o.id));
@@ -175,22 +191,24 @@ export async function readDashboard(resource: Resource) {
       );
     });
 
-  // Overlay real API orders, payments, vendors, and products so the dashboard shows live data.
-  const apiOrders: Order[] = [];
+  // Fetch all live API slices in parallel (1 network round-trip instead of 4 sequential waterfalls).
+  const isStaff = role === "super_admin" || role === "manager";
+  const [vendorsRes, productsRes, ordersRes, ridersRes] = await Promise.allSettled([
+    role !== "delivery" ? gebetaApi.catalog.listVendors() : Promise.resolve({ vendors: [] }),
+    role !== "delivery" ? gebetaApi.catalog.listProducts() : Promise.resolve({ products: [] }),
+    isStaff
+      ? gebetaApi.admin.listCheckouts()
+      : role === "seller"
+        ? gebetaApi.seller.listOrders()
+        : Promise.resolve(null),
+    isStaff ? gebetaApi.admin.listRiders() : Promise.resolve({ riders: [] }),
+  ]);
+
   const apiVendors: Vendor[] = [];
   const apiProducts: Product[] = [];
-  const apiPayments: Array<{
-    id: string; orderId: string; shopId: string; amount: number;
-    method: string; status: string; date: string; demo: boolean;
-    providerRef?: string;
-  }> = [];
-  try {
-    const [vendorsRes, productsRes] = await Promise.all([
-      gebetaApi.catalog.listVendors(),
-      gebetaApi.catalog.listProducts(),
-    ]);
-    const liveVendors = vendorsRes.vendors.map(apiBusinessToVendor);
-    const liveProducts = productsRes.products.map((p) => apiProductToUi(p, p.businessId));
+  if (vendorsRes.status === "fulfilled" && productsRes.status === "fulfilled") {
+    const liveVendors = vendorsRes.value.vendors.map(apiBusinessToVendor);
+    const liveProducts = productsRes.value.products.map((p) => apiProductToUi(p, p.businessId));
     if (role === "seller") {
       const owned = liveVendors.filter((v) => v.ownerId === account.id);
       const ownedIds = new Set(owned.map((v) => v.id));
@@ -200,13 +218,17 @@ export async function readDashboard(resource: Resource) {
       apiVendors.push(...liveVendors);
       apiProducts.push(...liveProducts);
     }
-  } catch {
-    // Fall back to localStorage catalog only if API is unreachable.
   }
-  try {
-    if (role === "super_admin" || role === "manager") {
-      const result = await gebetaApi.admin.listCheckouts();
-      for (const co of result.checkouts as ApiCheckout[]) {
+
+  const apiOrders: Order[] = [];
+  const apiPayments: Array<{
+    id: string; orderId: string; shopId: string; amount: number;
+    method: string; status: string; date: string; demo: boolean;
+    providerRef?: string;
+  }> = [];
+  if (ordersRes.status === "fulfilled" && ordersRes.value) {
+    if (isStaff && "checkouts" in ordersRes.value) {
+      for (const co of ordersRes.value.checkouts as ApiCheckout[]) {
         for (const o of co.orders as ApiSellerOrder[]) {
           apiOrders.push(sellerOrderToUi(o, co));
         }
@@ -225,25 +247,15 @@ export async function readDashboard(resource: Resource) {
           });
         }
       }
-    } else if (role === "seller") {
-      const result = await gebetaApi.seller.listOrders();
-      for (const o of result.orders as ApiSellerOrder[]) {
+    } else if (role === "seller" && "orders" in ordersRes.value) {
+      for (const o of ordersRes.value.orders as ApiSellerOrder[]) {
         apiOrders.push(sellerOrderToUi(o));
       }
     }
-  } catch {
-    // Fall back to localStorage only.
   }
 
-  const apiRiders: Rider[] = [];
-  try {
-    if (role === "super_admin" || role === "manager") {
-      const result = await gebetaApi.admin.listRiders();
-      apiRiders.push(...result.riders);
-    }
-  } catch {
-    // Fall back to empty if unreachable.
-  }
+  const apiRiders: Rider[] =
+    ridersRes.status === "fulfilled" ? [...ridersRes.value.riders] : [];
 
   const scopedBase = scopeData(getAppData(), account.id, role);
   // Merge: de-duplicate by id, real API data takes precedence.
@@ -257,23 +269,56 @@ export async function readDashboard(resource: Resource) {
     ...apiPayments,
     ...scopedBase.payments.filter((p) => !existingPaymentIds.has(p.id)),
   ];
-  const liveVendorsResult = apiVendors;
-  const liveProductsResult = apiProducts;
 
   return {
     account: { id: account.id, name: account.name, email: account.email, phone: account.phone },
     ...scopedBase,
-    vendors: liveVendorsResult.length > 0 ? liveVendorsResult : scopedBase.vendors,
-    products: liveProductsResult,
+    vendors: apiVendors.length > 0 ? apiVendors : scopedBase.vendors,
+    products: apiProducts,
     orders: mergedOrders,
     payments: mergedPayments,
-    riders: role === "super_admin" || role === "manager" ? apiRiders : scopedBase.riders,
+    riders: isStaff ? apiRiders : scopedBase.riders,
   };
+}
+
+export async function readDashboard(resource: Resource) {
+  const now = Date.now();
+  if (cachedDashboard && now - cachedDashboard.fetchedAt < DASHBOARD_CACHE_TTL_MS) {
+    if (!can(cachedDashboard.role, "view", resource)) {
+      throw new Error("You do not have permission for this action.");
+    }
+    return cachedDashboard.data;
+  }
+
+  if (!inflightDashboard) {
+    inflightDashboard = (async () => {
+      const { account, role } = await authorized(resource);
+      const data = await fetchDashboardPayload(account, role);
+      const entry: CachedDashboardPayload = {
+        account: { id: account.id, name: account.name, email: account.email, phone: account.phone },
+        role,
+        fetchedAt: Date.now(),
+        data,
+      };
+      cachedDashboard = entry;
+      return entry;
+    })().finally(() => {
+      inflightDashboard = null;
+    });
+  }
+
+  const entry = await inflightDashboard;
+  if (!can(entry.role, "view", resource)) {
+    throw new Error("You do not have permission for this action.");
+  }
+  return entry.data;
 }
 export const dashboardQuery = (resource: Resource) =>
   queryOptions({
     queryKey: ["private", "dashboard", resource],
     queryFn: () => readDashboard(resource),
-    staleTime: 0,
+    staleTime: DASHBOARD_CACHE_TTL_MS,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 export type DashboardData = Awaited<ReturnType<typeof readDashboard>>;

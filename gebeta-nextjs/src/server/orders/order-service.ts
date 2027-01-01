@@ -578,6 +578,7 @@ export async function listCustomerOrders(customerId: string) {
       checkout: { select: CHECKOUT_ORDER_SELECT },
     },
     orderBy: { createdAt: "desc" },
+    take: 200,
   });
 }
 
@@ -589,6 +590,7 @@ export async function listCustomerCheckouts(customerId: string) {
       payment: true,
     },
     orderBy: { createdAt: "desc" },
+    take: 200,
   });
 }
 
@@ -906,6 +908,7 @@ export async function listSellerOrders(input: { actorId: string; actorRoles: rea
       checkout: { select: CHECKOUT_ORDER_SELECT },
     },
     orderBy: { createdAt: "desc" },
+    take: 200,
   });
 }
 
@@ -953,6 +956,7 @@ export async function listAdminCheckouts(input: {
       payment: true,
     },
     orderBy: { createdAt: "desc" },
+    take: 200,
   });
 }
 

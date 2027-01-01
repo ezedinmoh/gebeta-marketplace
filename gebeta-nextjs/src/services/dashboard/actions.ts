@@ -1,4 +1,4 @@
-import { authorized } from "./repository";
+import { authorized, invalidateDashboardCache } from "./repository";
 import { getAppData, updateAppData } from "../app-store";
 import { createId } from "../storage";
 import { progressOrder, assignRider } from "../order-service";
@@ -43,7 +43,14 @@ export type Command = {
   undo?: Command;
 };
 export async function execute(c: Command) {
-  if (superAdminOnlyResources.includes(c.resource)) return executeSuperAdmin(c);
+  try {
+    if (superAdminOnlyResources.includes(c.resource)) return await executeSuperAdmin(c);
+    return await executeInner(c);
+  } finally {
+    invalidateDashboardCache();
+  }
+}
+async function executeInner(c: Command) {
   const { account, role } = await authorized(c.resource, c.action);
   const data = getAppData();
   const shopIds = new Set(data.vendors.filter((v) => v.ownerId === account.id).map((v) => v.id));
