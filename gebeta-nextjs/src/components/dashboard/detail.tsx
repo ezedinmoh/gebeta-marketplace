@@ -11,7 +11,7 @@ import { formatPrice } from "@/lib/catalog";
 import { useDashboardMutation } from "./hooks";
 import { ActionForm } from "./forms";
 import { can } from "@/services/dashboard/policy";
-import { TrackingMap } from "@/components/tracking-map";
+import { LiveDeliveryMap } from "@/components/tracking/live-delivery-map";
 import { SuperAdminOrderDetailPage } from "./super-admin/order-detail-page";
 import { SuperAdminBusinessDetailPage } from "./super-admin/business-detail-page";
 import { BusinessOwnerBusinessPage } from "./business-owner-business-page";
@@ -134,7 +134,22 @@ export function DetailPage({ resource, id }: { resource: Resource; id: string })
               <p className="gd-muted">
                 {order.zone} · {order.delivery_minutes} min estimate
               </p>
-              {active && <TrackingMap order={order} />}
+              {active && (
+                <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--gd-line, #e8e0ea)" }}>
+                  <LiveDeliveryMap
+                    destination={
+                      order.checkout?.location
+                        ? {
+                            lat: order.checkout.location.lat,
+                            lng: order.checkout.location.lng,
+                            address: order.address,
+                          }
+                        : { lat: 9.0108, lng: 38.78, address: order.address }
+                    }
+                    height="260px"
+                  />
+                </div>
+              )}
             </Panel>
           </div>
           <div>

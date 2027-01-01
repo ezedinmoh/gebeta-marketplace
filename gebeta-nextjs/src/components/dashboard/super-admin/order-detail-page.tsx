@@ -17,7 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
-import { TrackingMap } from "@/components/tracking-map";
+import { LiveDeliveryMap } from "@/components/tracking/live-delivery-map";
 import { formatPrice } from "@/lib/catalog";
 import { formatOrderDate, displayOrderNumber, stepTime, trackingStage, trackingSteps } from "@/lib/order-status";
 import {
@@ -376,11 +376,19 @@ export function SuperAdminOrderDetailPage({
               </div>
             )}
             {["accepted", "ready", "picked_up"].includes(order.status) && (
-              <div className="gd-sa-spacer-sm">
-                <p className="gd-sa-kpi-note">
-                  Simulated demo coordinates — not live GPS telemetry.
-                </p>
-                <TrackingMap order={order} />
+              <div className="gd-sa-spacer-sm" style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--gd-line, #e8e0ea)" }}>
+                <LiveDeliveryMap
+                  destination={
+                    order.checkout?.location
+                      ? {
+                          lat: order.checkout.location.lat,
+                          lng: order.checkout.location.lng,
+                          address: order.address,
+                        }
+                      : { lat: 9.0108, lng: 38.78, address: order.address }
+                  }
+                  height="280px"
+                />
               </div>
             )}
           </SectionPanel>
