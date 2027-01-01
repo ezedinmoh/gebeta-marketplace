@@ -28,8 +28,8 @@ function ChapaReturnContent() {
     typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
   const showOpenApp = fromApp || isAndroid;
   const appDeepLink = isAndroid
-    ? `intent://${pathSegment}#Intent;scheme=gebeta;package=app.gebeta.gebeta_customer;end`
-    : `gebeta://${pathSegment}`;
+    ? `intent://app/${pathSegment}#Intent;scheme=gebeta;package=app.gebeta.gebeta_customer;end`
+    : `gebeta://app/${pathSegment}`;
 
   const [state, setState] = useState<VerifyState>({
     loading: true,
