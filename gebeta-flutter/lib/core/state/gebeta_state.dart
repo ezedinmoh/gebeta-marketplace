@@ -348,11 +348,40 @@ class GebetaOrdersState extends ChangeNotifier {
   Timer? _timer;
   final Set<String> _celebratedOrderIds = {};
 
-  void _onAccountChange() => notifyListeners();
+  bool _syncing = false;
+  bool get syncing => _syncing;
+
+  void _onAccountChange() {
+    if (_account.isSignedIn) {
+      unawaited(syncFromApi());
+    }
+    notifyListeners();
+  }
+
+  /// Syncs authoritative customer orders from Neon (`GET /api/v1/orders`).
+  Future<void> syncFromApi() async {
+    if (!_account.isSignedIn || _syncing) return;
+    _syncing = true;
+    try {
+      await _repo.syncOrdersFromApi();
+    } catch (_) {
+      // Keep last cached orders if temporarily offline.
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
+  }
 
   List<Order> get orders => _repo.visibleOrders();
 
-  Order? getOrder(String id) => _repo.getVisibleOrder(id);
+  Order? getOrder(String id) {
+    final direct = _repo.getVisibleOrder(id);
+    if (direct != null) return direct;
+    return orders.cast<Order?>().firstWhere(
+          (o) => o!.requestId == id,
+          orElse: () => null,
+        );
+  }
 
   void refresh() => notifyListeners();
 

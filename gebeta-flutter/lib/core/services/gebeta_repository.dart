@@ -225,16 +225,37 @@ class GebetaRepository {
   }) =>
       api.quoteCheckout(zone: zone, items: items, promoCode: promoCode);
 
-  /// Maps a `{ checkout, orders, payment }` API payload into local [Order]
-  /// records so OrderPlaced, Orders, and Tracking immediately show real Neon orders.
-  List<Order> cacheApiCheckout(Map<String, dynamic> apiResult) {
-    final checkout = apiResult['checkout'] as Map<String, dynamic>?;
-    final rawOrders = apiResult['orders'] as List? ??
-        (checkout?['orders'] as List?) ??
-        const [];
-    final payment = apiResult['payment'] as Map<String, dynamic>?;
-    if (checkout == null || rawOrders.isEmpty) return const [];
+  /// Fetches all authoritative customer checkouts from `GET /api/v1/orders`
+  /// and replaces the local cache so Orders, OrderDetails, and Tracking stay in sync with Neon.
+  Future<List<Order>> syncOrdersFromApi() async {
+    final res = await api.listMyOrders();
+    final checkouts = res['checkouts'] as List? ?? const [];
+    final allMapped = <Order>[];
+    for (final raw in checkouts) {
+      if (raw is! Map) continue;
+      final co = Map<String, dynamic>.from(raw);
+      final rawOrders = co['orders'] as List? ?? const [];
+      final payment = co['payment'] as Map?;
+      final mapped = _mapApiCheckout(
+        co,
+        rawOrders,
+        payment != null ? Map<String, dynamic>.from(payment) : null,
+      );
+      allMapped.addAll(mapped);
+    }
+    updateAppData((data) {
+      data.orders
+        ..clear()
+        ..addAll(allMapped);
+    });
+    return allMapped;
+  }
 
+  List<Order> _mapApiCheckout(
+    Map<String, dynamic> checkout,
+    List rawOrders,
+    Map<String, dynamic>? payment,
+  ) {
     final checkoutId = '${checkout['id'] ?? ''}';
     final parentCode = '${checkout['parentCode'] ?? ''}'.trim();
     final rawPaymentStatus =
@@ -260,6 +281,13 @@ class GebetaRepository {
       }).toList();
       final createdAt =
           '${o['createdAt'] ?? checkout['createdAt'] ?? DateTime.now().toIso8601String()}';
+      final statusTimes = <String, String>{'placed': createdAt};
+      final rawEvents = o['statusEvents'] as List? ?? const [];
+      for (final ev in rawEvents) {
+        if (ev is Map && ev['status'] is String && ev['createdAt'] is String) {
+          statusTimes.putIfAbsent(ev['status'] as String, () => ev['createdAt'] as String);
+        }
+      }
 
       mapped.add(Order(
         id: '${o['id'] ?? checkoutId}',
@@ -277,7 +305,7 @@ class GebetaRepository {
         requestId: checkoutId.isNotEmpty ? checkoutId : o['requestId']?.toString(),
         parentCode: parentCode.isNotEmpty ? parentCode : null,
         createdAt: createdAt,
-        statusTimes: {'placed': createdAt},
+        statusTimes: statusTimes,
         checkout: OrderCheckoutInfo(
           name: customerName,
           phone: customerPhone,
@@ -286,7 +314,20 @@ class GebetaRepository {
         ),
       ));
     }
+    return mapped;
+  }
 
+  /// Maps a `{ checkout, orders, payment }` API payload into local [Order]
+  /// records so OrderPlaced, Orders, and Tracking immediately show real Neon orders.
+  List<Order> cacheApiCheckout(Map<String, dynamic> apiResult) {
+    final checkout = apiResult['checkout'] as Map<String, dynamic>?;
+    final rawOrders = apiResult['orders'] as List? ??
+        (checkout?['orders'] as List?) ??
+        const [];
+    final payment = apiResult['payment'] as Map<String, dynamic>?;
+    if (checkout == null || rawOrders.isEmpty) return const [];
+
+    final mapped = _mapApiCheckout(checkout, rawOrders, payment);
     if (mapped.isNotEmpty) {
       updateAppData((data) {
         final ids = mapped.map((e) => e.id).toSet();

@@ -30,6 +30,7 @@ Future<void> main() async {
   unawaited(catalogState.syncFromApi());
   final shoppingState = GebetaShoppingState(repo, accountState);
   final ordersState = GebetaOrdersState(repo, accountState);
+  unawaited(ordersState.syncFromApi());
 
   runApp(
     MultiProvider(

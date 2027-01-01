@@ -173,7 +173,28 @@ class OrderDetailsScreen extends StatefulWidget {
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
   bool _showRating = false;
   bool _receiptOpen = false;
+  bool _loadingRemote = false;
   String _error = '';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureLoaded());
+  }
+
+  Future<void> _ensureLoaded() async {
+    if (!mounted) return;
+    setState(() => _loadingRemote = true);
+    try {
+      final res = await GebetaRepository.instance.api.getOrder(widget.orderId);
+      GebetaRepository.instance.cacheApiCheckout(res);
+      if (mounted) context.read<GebetaOrdersState>().refresh();
+    } catch (_) {
+      // Fall back to cached order if offline.
+    } finally {
+      if (mounted) setState(() => _loadingRemote = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +202,21 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
     final catalog = context.watch<GebetaCatalogState>();
     final shopping = context.read<GebetaShoppingState>();
     final order = ordersState.getOrder(widget.orderId);
+
+    if (order == null && _loadingRemote) {
+      return JourneyFrame(
+        title: 'Order Details',
+        backLabel: 'Back to order history',
+        onBack: () => context.canPop() ? context.pop() : context.go('/orders'),
+        activeTab: 'orders',
+        children: const [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 64),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ],
+      );
+    }
 
     if (order == null) {
       return JourneyFrame(
