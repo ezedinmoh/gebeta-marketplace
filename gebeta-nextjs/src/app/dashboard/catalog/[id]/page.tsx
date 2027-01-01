@@ -2,13 +2,13 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useAppData } from "@/services/app-store";
+import { getAppData } from "@/services/app-store";
 import { CatalogProductEditorDrawer } from "@/components/dashboard/super-admin/catalog-product-editor";
 
 export default function CatalogProductDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const data = useAppData();
+  const data = getAppData();
   const id = Array.isArray(params?.id) ? (params.id[0] ?? "") : (params?.id ?? "");
   const product = [...data.products, ...data.superAdmin.products].find((p) => p.id === id);
 
