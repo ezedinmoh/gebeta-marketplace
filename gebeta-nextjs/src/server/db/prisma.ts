@@ -27,6 +27,9 @@ function normalizeDatabaseUrl(raw: string | undefined): string | undefined {
       if (!u.searchParams.has("pool_timeout")) {
         u.searchParams.set("pool_timeout", "20");
       }
+      if (!u.searchParams.has("connection_limit")) {
+        u.searchParams.set("connection_limit", "5");
+      }
     }
     return u.toString();
   } catch {
@@ -39,7 +42,7 @@ function createPrismaClient() {
   const base = new PrismaClient({
     ...(url ? { datasources: { db: { url } } } : {}),
     transactionOptions: { maxWait: 10000, timeout: 25000 },
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    log: process.env.NODE_ENV === "development" ? ["warn"] : ["error"],
   });
   return base.$extends({
     query: {
