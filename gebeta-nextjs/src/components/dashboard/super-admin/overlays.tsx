@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, CircleAlert, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, LoaderCircle, X } from "lucide-react";
 import { useFocusTrap } from "./hooks";
 import { saFadeTransition, saOverlayTransition, saPanelTransition } from "./motion";
 
@@ -39,20 +39,31 @@ export function DetailDrawer({
         <motion.aside
           ref={drawerRef}
           tabIndex={-1}
-          className={`gd-sa-drawer ${size === "wide" ? "gd-sa-drawer-wide" : ""}`}
+          className={`gd-sa-drawer gd-sa-drawer-page ${size === "wide" ? "gd-sa-drawer-wide" : ""}`}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          initial={{ x: "100%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "100%" }}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
           transition={saOverlayTransition}
           onClick={(event) => event.stopPropagation()}
         >
           <header>
-            <div>
-              {eyebrow && <span className="gd-eyebrow">{eyebrow}</span>}
-              <h2 id={titleId}>{title}</h2>
+            <div className="gd-sa-drawer-title-group">
+              <button
+                type="button"
+                className="gd-secondary gd-sa-drawer-back"
+                aria-label="Back to list"
+                onClick={onClose}
+              >
+                <ArrowLeft size={16} />
+                <span>Back</span>
+              </button>
+              <div>
+                {eyebrow && <span className="gd-eyebrow">{eyebrow}</span>}
+                <h2 id={titleId}>{title}</h2>
+              </div>
             </div>
             <button
               type="button"
