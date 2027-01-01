@@ -55,12 +55,13 @@ class _ProductCardState extends State<ProductCard> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final catalog = context.watch<GebetaCatalogState>();
-    final prefs = context.watch<GebetaPreferencesState>();
-    final shopping = context.watch<GebetaShoppingState>();
-    final vendor = catalog.getVendor(p.vendorId);
-    final saved = shopping.favorites.contains(p.id);
-    final useAmharic = prefs.isAmharic && p.amharic.isNotEmpty;
+    final vendorName = context.select<GebetaCatalogState, String>(
+      (c) => c.getVendor(p.vendorId)?.name ?? '',
+    );
+    final isAmharic = context.select<GebetaPreferencesState, bool>((p) => p.isAmharic);
+    final saved = context.select<GebetaShoppingState, bool>((s) => s.favorites.contains(p.id));
+    final shopping = context.read<GebetaShoppingState>();
+    final useAmharic = isAmharic && p.amharic.isNotEmpty;
     final name = useAmharic ? p.amharic : p.name;
     final secondName = useAmharic ? p.name : p.amharic;
     final discount = p.discountPercent;
@@ -217,7 +218,7 @@ class _ProductCardState extends State<ProductCard> {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    vendor?.name ?? '',
+                    vendorName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GebetaText.body(size: 10, weight: FontWeight.w700, color: GebetaColors.plum),
@@ -367,33 +368,35 @@ class _ProductCardState extends State<ProductCard> {
       ),
     );
 
-    return Material(
-      color: GebetaColors.paper,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/product/${p.id}'),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: GebetaColors.line),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: row
-              ? IntrinsicHeight(
-                  child: Row(
+    return RepaintBoundary(
+      child: Material(
+        color: GebetaColors.paper,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/product/${p.id}'),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: GebetaColors.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: row
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(width: 132, child: picture),
+                        Expanded(child: copy),
+                      ],
+                    ),
+                  )
+                : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: 132, child: picture),
-                      Expanded(child: copy),
-                    ],
+                    mainAxisSize: MainAxisSize.min,
+                    children: [picture, copy],
                   ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [picture, copy],
-                ),
+          ),
         ),
       ),
     );
