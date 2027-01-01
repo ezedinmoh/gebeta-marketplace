@@ -188,13 +188,22 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
     }
   }
 
+  const handleAdvanceStatus = (order: Order, next: OrderStatus) => {
+    if (next === "picked_up" && !order.rider_id) {
+      toast.info("Assign a delivery partner before confirming pickup.");
+      setAssignTarget(order);
+      return;
+    }
+    setStatusTarget({ order, next });
+  };
+
   const columns = buildOrderColumns({
     customerName,
     vendorName,
     riderName,
     onQuickView: (order) => setSelectedId(order.id),
     onFullDetails: (order) => void navigate({ to: "/dashboard/orders/$id", params: { id: order.id } }),
-    onAdvance: (order, next) => setStatusTarget({ order, next }),
+    onAdvance: handleAdvanceStatus,
     onAssign: (order) => setAssignTarget(order),
     onReceipt: (order) => setReceiptTarget(order),
     onCancel: (order) => setCancelTarget([order]),
@@ -505,7 +514,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
                         type="button"
                         className="gd-primary"
                         style={{ fontSize: 12, padding: "6px 10px" }}
-                        onClick={() => setStatusTarget({ order, next: nextStatus })}
+                        onClick={() => handleAdvanceStatus(order, nextStatus)}
                       >
                         {nextActionLabel(order.status)}
                       </button>
@@ -531,7 +540,7 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
           order={selectedOrder}
           data={data}
           onClose={() => setSelectedId(null)}
-          onAdvanceStatus={(next) => setStatusTarget({ order: selectedOrder, next })}
+          onAdvanceStatus={(next) => handleAdvanceStatus(selectedOrder, next)}
           onAssignRider={() => setAssignTarget(selectedOrder)}
           onCancel={() => setCancelTarget([selectedOrder])}
           onAddNote={() => setNoteTarget(selectedOrder)}

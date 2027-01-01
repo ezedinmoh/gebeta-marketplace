@@ -140,7 +140,13 @@ export function SuperAdminOrderDetailPage({
               <button
                 type="button"
                 className="gd-primary"
-                onClick={() => setNextStatusConfirm(nextStatus)}
+                onClick={() => {
+                  if (nextStatus === "picked_up" && !order.rider_id) {
+                    setAssignOpen(true);
+                    return;
+                  }
+                  setNextStatusConfirm(nextStatus);
+                }}
               >
                 <Check size={15} aria-hidden="true" />
                 {nextLabel}

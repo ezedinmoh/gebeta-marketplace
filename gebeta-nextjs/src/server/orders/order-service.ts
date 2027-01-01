@@ -773,6 +773,9 @@ export async function transitionOrderStatus(input: {
     if (input.nextStatus === "picked_up" && order.paymentStatus !== "PAID") {
       throw new OrderError("PAYMENT_REQUIRED", "Complete payment verification before progressing delivery.", 409);
     }
+    if (input.nextStatus === "picked_up" && !order.riderId) {
+      throw new OrderError("RIDER_REQUIRED", "Assign a delivery partner before confirming pickup.", 409);
+    }
   } else if (isAdmin) {
     // Gebeta staff may drive any remaining transition across the unified checkout.
   } else if (isSellerOwner) {
@@ -807,7 +810,7 @@ export async function transitionOrderStatus(input: {
         where: { checkoutId: order.checkoutId },
         orderBy: { createdAt: "asc" },
       })).filter((row) => {
-        if (input.nextStatus === "picked_up" && row.paymentStatus !== "PAID") return false;
+        if (input.nextStatus === "picked_up" && (row.paymentStatus !== "PAID" || !row.riderId)) return false;
         return (ALLOWED_TRANSITIONS[row.status as OrderStatus] ?? []).includes(input.nextStatus);
       })
     : [order];
