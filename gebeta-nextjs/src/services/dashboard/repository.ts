@@ -4,7 +4,7 @@ import { can, staffRole } from "./policy";
 import { safeAccounts } from "./migration";
 import { getEffectiveCommissionBase, getEffectiveSettlementPolicy } from "./finance-rules";
 import type { Action, Resource } from "./types";
-import type { AppData, Order } from "../types";
+import type { AppData, Order, Rider } from "../types";
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@/lib/navigation";
 import { gebetaApi, type ApiCheckout, type ApiSellerOrder } from "@/lib/gebeta-api";
@@ -235,6 +235,16 @@ export async function readDashboard(resource: Resource) {
     // Fall back to localStorage only.
   }
 
+  const apiRiders: Rider[] = [];
+  try {
+    if (role === "super_admin" || role === "manager") {
+      const result = await gebetaApi.admin.listRiders();
+      apiRiders.push(...result.riders);
+    }
+  } catch {
+    // Fall back to empty if unreachable.
+  }
+
   const scopedBase = scopeData(getAppData(), account.id, role);
   // Merge: de-duplicate by id, real API data takes precedence.
   const existingOrderIds = new Set(apiOrders.map((o) => o.id));
@@ -257,6 +267,7 @@ export async function readDashboard(resource: Resource) {
     products: liveProductsResult,
     orders: mergedOrders,
     payments: mergedPayments,
+    riders: role === "super_admin" || role === "manager" ? apiRiders : scopedBase.riders,
   };
 }
 export const dashboardQuery = (resource: Resource) =>

@@ -173,19 +173,8 @@ export function createSuperAdminState(
     status: index === 6 ? "suspended" : "active",
     createdAt: iso(daysAgo(now, 90 - index * 7)),
   }));
-  const riders: Rider[] = Array.from({ length: 18 }, (_, index) => ({
-    id: `demo-rider-${index + 1}`,
-    name: ["Mimi Alemu", "Kaleb Tadesse", "Bruk Haile", "Sena Bekele", "Yared Girma", "Lulit Alemu"][index % 6]! + ` ${index + 1}`,
-    email: `rider${index + 1}@gebeta.demo`,
-    active: index % 13 !== 0,
-    online: index % 4 !== 0,
-    zone: zones[index % zones.length]!,
-  }));
-  const allRiders = [
-    { id: "rider-abel", name: "Abel Bekele", email: "rider@gebeta.com", active: true, online: true, zone: "Bole" },
-    { id: "rider-mimi", name: "Mimi Alemu", email: "mimi@gebeta.com", active: true, online: true, zone: "Bole" },
-    ...riders,
-  ];
+  const riders: Rider[] = [];
+  const allRiders: Rider[] = [];
   const orders = buildOrders(now, vendors, products, customers, allRiders);
   const payments = orders.map((order) => ({
     id: `payment-${order.id}`,

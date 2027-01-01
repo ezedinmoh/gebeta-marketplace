@@ -56,10 +56,7 @@ export function createSeedData(): AppData {
       })),
       products: [],
       orders: [],
-      riders: [
-        { id: "rider-abel", name: "Abel Bekele", email: "rider@gebeta.com", active: true },
-        { id: "rider-mimi", name: "Mimi Alemu", email: "mimi@gebeta.com", active: true },
-      ],
+      riders: [],
       shoppingByUser: {},
       sellerApplications: [],
     },

@@ -77,37 +77,58 @@ export async function assignRiderToOrder(input: {
   }
 
   return prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
+    let order = await tx.order.findUnique({
       where: { id: input.orderId },
       select: { id: true, checkoutId: true },
     });
     if (!order) {
+      const checkout = await tx.checkout.findUnique({
+        where: { id: input.orderId },
+        include: { orders: { select: { id: true, checkoutId: true }, orderBy: { createdAt: "asc" }, take: 1 } },
+      });
+      if (checkout?.orders[0]) order = checkout.orders[0];
+    }
+    if (!order) {
       throw new DeliveryError("ORDER_NOT_FOUND", "Order not found.", 404);
     }
-    const assignment = await tx.deliveryAssignment.upsert({
-      where: { orderId: input.orderId },
-      update: {
-        riderId: rider.id,
-        status: "assigned",
-        assignedAt: new Date(),
-        failedAt: null,
-        failureReason: null,
-      },
-      create: { orderId: input.orderId, riderId: rider.id, status: "assigned" },
-    });
-    await tx.order.update({
-      where: { id: input.orderId },
-      data: { riderId: rider.id },
-    });
-    await tx.orderStatusEvent.create({
-      data: {
-        orderId: input.orderId,
-        status: "delivery_assigned",
-        note: `Delivery partner ${rider.name} assigned`,
-      },
-    });
+    const targetOrderIds = order.checkoutId
+      ? (
+          await tx.order.findMany({
+            where: { checkoutId: order.checkoutId, status: { not: "cancelled" } },
+            select: { id: true },
+          })
+        ).map((row) => row.id)
+      : [order.id];
+    const idsToAssign = targetOrderIds.length > 0 ? targetOrderIds : [order.id];
+    let primaryAssignment = null;
+    for (const targetOrderId of idsToAssign) {
+      const upserted = await tx.deliveryAssignment.upsert({
+        where: { orderId: targetOrderId },
+        update: {
+          riderId: rider.id,
+          status: "assigned",
+          assignedAt: new Date(),
+          failedAt: null,
+          failureReason: null,
+        },
+        create: { orderId: targetOrderId, riderId: rider.id, status: "assigned" },
+      });
+      if (targetOrderId === order.id || !primaryAssignment) primaryAssignment = upserted;
+      await tx.order.update({
+        where: { id: targetOrderId },
+        data: { riderId: rider.id },
+      });
+      await tx.orderStatusEvent.create({
+        data: {
+          orderId: targetOrderId,
+          status: "delivery_assigned",
+          note: `Delivery partner ${rider.name} assigned`,
+        },
+      });
+    }
+    const assignment = primaryAssignment!;
     return assignment;
-  });
+  }, { maxWait: 10000, timeout: 25000 });
 }
 
 /**

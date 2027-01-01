@@ -452,6 +452,19 @@ export const gebetaApi = {
       const qs = params.toString();
       return apiRequest<{ checkouts: ApiCheckout[] }>(`/admin/orders${qs ? `?${qs}` : ""}`);
     },
+    listRiders: () =>
+      apiRequest<{
+        riders: Array<{
+          id: string;
+          accountId: string;
+          name: string;
+          email: string;
+          active: boolean;
+          online: boolean;
+          zone: string;
+          createdAt: string;
+        }>;
+      }>("/admin/riders"),
     listRefunds: () => apiRequest<{ refunds: ApiRefund[] }>("/admin/refunds"),
     rejectRefund: (refundId: string, reason?: string) =>
       apiRequest<{ refund: ApiRefund }>(`/admin/refunds?action=reject`, {

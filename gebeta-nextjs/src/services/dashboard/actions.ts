@@ -101,6 +101,17 @@ export async function execute(c: Command) {
       return handleOrderNote(account, order.id, c.message);
     }
   } else if (c.resource === "delivery" && ["super_admin", "manager"].includes(role)) {
+    const actionType =
+      typeof c.payload?.["deliveryAction"] === "string"
+        ? c.payload["deliveryAction"]
+        : c.action === "assign"
+          ? "assign"
+          : "status";
+    if ((actionType === "assign" || actionType === "reassign") && !order) {
+      if (!c.id || !c.value?.trim()) throw new Error("Select a valid order and rider.");
+      await gebetaApi.deliveries.assign({ orderId: c.id, riderId: c.value.trim() });
+      return { message: "Rider assigned" };
+    }
     return handleDeliveryCommand(account, c);
   } else if (c.resource === "delivery" && c.action === "assign") {
     if (!order || !c.value) throw new Error("Choose an order and rider.");
