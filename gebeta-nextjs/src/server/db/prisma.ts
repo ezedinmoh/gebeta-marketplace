@@ -10,8 +10,34 @@ function isTransientConnectionError(err: unknown): boolean {
   return false;
 }
 
+function normalizeDatabaseUrl(raw: string | undefined): string | undefined {
+  if (!raw) return raw;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "postgres:" && u.protocol !== "postgresql:") return raw;
+    // Neon PgBouncer pooler compatibility: remove channel_binding and give cold-starts room.
+    if (u.hostname.includes("neon.tech")) {
+      u.searchParams.delete("channel_binding");
+      if (u.hostname.includes("-pooler") && !u.searchParams.has("pgbouncer")) {
+        u.searchParams.set("pgbouncer", "true");
+      }
+      if (!u.searchParams.has("connect_timeout")) {
+        u.searchParams.set("connect_timeout", "20");
+      }
+      if (!u.searchParams.has("pool_timeout")) {
+        u.searchParams.set("pool_timeout", "20");
+      }
+    }
+    return u.toString();
+  } catch {
+    return raw;
+  }
+}
+
 function createPrismaClient() {
+  const url = normalizeDatabaseUrl(process.env.DATABASE_URL);
   const base = new PrismaClient({
+    ...(url ? { datasources: { db: { url } } } : {}),
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
   return base.$extends({
