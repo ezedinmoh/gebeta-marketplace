@@ -545,19 +545,19 @@ export async function placeCheckout(input: CheckoutInput) {
           .filter((ownerId): ownerId is string => Boolean(ownerId)),
       ),
     ];
-    for (const ownerId of sellerUserIds) {
-      await tx.notification.create({
-        data: {
+    if (sellerUserIds.length > 0) {
+      await tx.notification.createMany({
+        data: sellerUserIds.map((ownerId) => ({
           userId: ownerId,
           type: "order.placed",
           title: "New order received",
           body: `A new order #GBT${saved.parentCode} needs your confirmation.`,
           data: JSON.stringify({ checkoutId: saved.id, parentCode: saved.parentCode }),
-        },
+        })),
       });
     }
     return { checkout: saved, orders: createdOrders, payment };
-  }, { maxWait: 10_000, timeout: 20_000 });
+  }, { maxWait: 15_000, timeout: 45_000 });
   return result;
 }
 
