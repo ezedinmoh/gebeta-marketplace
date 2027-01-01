@@ -26,6 +26,7 @@ function ChapaReturnContent() {
   const pathSegment = checkoutId ? `order-placed/${encodeURIComponent(checkoutId)}` : "orders";
   const isAndroid =
     typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+  const showOpenApp = fromApp || isAndroid;
   const appDeepLink = isAndroid
     ? `intent://${pathSegment}#Intent;scheme=gebeta;package=app.gebeta.gebeta_customer;end`
     : `gebeta://${pathSegment}`;
@@ -134,11 +135,12 @@ function ChapaReturnContent() {
             <p style={{ fontWeight: 700, marginBottom: 20 }}>{formatPrice(state.amount)}</p>
           )}
           <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-            {fromApp ? (
+            {showOpenApp && (
               <a className="journey-primary" href={appDeepLink} style={{ width: "100%", justifyContent: "center" }}>
                 Open Gebeta App
               </a>
-            ) : (
+            )}
+            {!fromApp && (
               <>
                 {!isPaid && (
                   <button
