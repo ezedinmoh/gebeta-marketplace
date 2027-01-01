@@ -391,38 +391,6 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                                 ),
                               ],
                             ),
-                            if (related.length > 1)
-                              for (var i = 0; i < related.length; i++) ...[
-                                const Divider(color: GebetaColors.line, height: 14),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            storeNames[i].toUpperCase(),
-                                            style: GebetaText.body(
-                                              size: 9,
-                                              weight: FontWeight.w800,
-                                              color: GebetaColors.mutedInk,
-                                              letterSpacing: 1.0,
-                                            ),
-                                          ),
-                                          Text(
-                                            'Shipment ${i + 1} of ${related.length}',
-                                            style: GebetaText.body(
-                                              size: 13,
-                                              weight: FontWeight.w600,
-                                              color: GebetaColors.ink,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
                             if (_copied)
                               Align(
                                 alignment: Alignment.centerLeft,

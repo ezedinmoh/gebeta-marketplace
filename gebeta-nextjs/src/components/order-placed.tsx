@@ -210,18 +210,6 @@ export function OrderPlaced({ id }: { id: string }) {
                   Copy
                 </button>
               </div>
-              {group.length > 1 && group.map((item, index) => (
-                <div className="order-id-row" key={item.id}>
-                  <div>
-                    <small>{storeNames[index]}</small>
-                    <strong>Shipment {index + 1} of {group.length}</strong>
-                  </div>
-                  <Link to="/orders/$id/live" params={{ id: item.id }}>
-                    Track
-                    <ArrowRight size={13} />
-                  </Link>
-                </div>
-              ))}
               {copied && (
                 <span className="copied-toast" role="status">
                   <Check size={13} />
