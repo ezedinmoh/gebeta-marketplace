@@ -33,7 +33,7 @@ export function sellerOrderToUi(order: ApiSellerOrder, checkout?: ApiCheckout | 
     checkout_id: order.checkoutId ?? undefined,
     customer_id: order.customerId,
     shop_id: order.businessId,
-    items: order.items.map((item) => ({
+    items: (order.items ?? []).map((item) => ({
       productId: item.productId,
       name: item.name,
       size: (item.size ?? "M") as "S" | "M" | "L",
@@ -44,10 +44,10 @@ export function sellerOrderToUi(order: ApiSellerOrder, checkout?: ApiCheckout | 
     address: order.address,
     zone: order.zone,
     payment_method: order.paymentMethod,
-    subtotal: order.subtotal,
-    delivery_fee: order.deliveryFee,
-    discount: order.discount,
-    delivery_minutes: order.deliveryMinutes,
+    subtotal: order.subtotal ?? 0,
+    delivery_fee: order.deliveryFee ?? 0,
+    discount: order.discount ?? 0,
+    delivery_minutes: order.deliveryMinutes ?? 25,
     rider_id: order.riderId ?? null,
     request_id: order.requestId,
     created_at: order.createdAt,
@@ -71,11 +71,11 @@ export function sellerOrderToUi(order: ApiSellerOrder, checkout?: ApiCheckout | 
 
 /** Convert a full parent checkout into a list of UI Orders (one per seller). */
 export function checkoutToUiOrders(checkout: ApiCheckout): Order[] {
-  return checkout.orders.map((order) => sellerOrderToUi(order, checkout));
+  return (checkout.orders ?? []).map((order) => sellerOrderToUi(order, checkout));
 }
 
 /** Derive the UI Order that best represents the whole checkout (the first seller order). */
 export function checkoutToLeadOrder(checkout: ApiCheckout): Order | null {
-  if (!checkout.orders.length) return null;
+  if (!checkout.orders?.length) return null;
   return sellerOrderToUi(checkout.orders[0]!, checkout);
 }

@@ -1,8 +1,8 @@
 import { isCurrentData, migrateData, validStoredData } from "./dashboard/migration";
 import { SEED_ACCOUNT_IDS, SEED_PASSWORD, STORAGE_KEYS } from "@/config";
-import { products as seedProducts, vendors as seedVendors } from "@/lib/catalog";
+import { vendors as seedVendors } from "@/lib/catalog";
 import { readJson, removeStoredValue, writeJson } from "./storage";
-import type { AppData, Order, ShoppingState } from "./types";
+import type { AppData, ShoppingState } from "./types";
 
 export const emptyShoppingState: ShoppingState = {
   cart: [],
@@ -12,69 +12,6 @@ export const emptyShoppingState: ShoppingState = {
   orderedName: "your order",
   hasOrder: false,
 };
-
-function seedOrders(): Order[] {
-  const cheeseburger = seedProducts.find((product) => product.id === "classic-cheeseburger")!;
-  const avocado = seedProducts.find((product) => product.id === "avocado")!;
-  const doro = seedProducts.find((product) => product.id === "doro-wat")!;
-  return [
-    {
-      id: "order-cheeseburger",
-      customer_id: SEED_ACCOUNT_IDS.customer,
-      shop_id: "burger-house",
-      items: [
-        {
-          productId: cheeseburger.id,
-          name: cheeseburger.name,
-          size: "M",
-          quantity: 1,
-          unitPrice: 390,
-        },
-      ],
-      status: "placed",
-      address: "Friendship Building, near Bole Medhanialem",
-      zone: "Bole",
-      payment_method: "Telebirr",
-      subtotal: 390,
-      delivery_fee: 40,
-      delivery_minutes: 20,
-      rider_id: null,
-      created_at: "2026-12-19T08:30:00.000Z",
-    },
-    {
-      id: "order-avocado",
-      customer_id: SEED_ACCOUNT_IDS.customer,
-      shop_id: "fresh-press",
-      items: [
-        { productId: avocado.id, name: avocado.name, size: "M", quantity: 2, unitPrice: 150 },
-      ],
-      status: "accepted",
-      address: "Friendship Building, near Bole Medhanialem",
-      zone: "Bole",
-      payment_method: "Cash on delivery",
-      subtotal: 300,
-      delivery_fee: 40,
-      delivery_minutes: 15,
-      rider_id: null,
-      created_at: "2026-12-18T15:20:00.000Z",
-    },
-    {
-      id: "order-doro",
-      customer_id: SEED_ACCOUNT_IDS.customer,
-      shop_id: "habesha-kitchen",
-      items: [{ productId: doro.id, name: doro.name, size: "M", quantity: 1, unitPrice: 420 }],
-      status: "picked_up",
-      address: "Friendship Building, near Bole Medhanialem",
-      zone: "Bole",
-      payment_method: "CBE Birr",
-      subtotal: 420,
-      delivery_fee: 40,
-      delivery_minutes: 25,
-      rider_id: "rider-abel",
-      created_at: "2026-12-18T12:10:00.000Z",
-    },
-  ];
-}
 
 export function createSeedData(): AppData {
   return migrateData(
@@ -117,8 +54,8 @@ export function createSeedData(): AppData {
         deliveryFee: vendor.deliveryFee ?? 40,
         ...(vendor.id === "burger-house" ? { ownerId: SEED_ACCOUNT_IDS.seller } : {}),
       })),
-      products: seedProducts.map((product) => ({ ...product, available: true })),
-      orders: seedOrders(),
+      products: [],
+      orders: [],
       riders: [
         { id: "rider-abel", name: "Abel Bekele", email: "rider@gebeta.com", active: true },
         { id: "rider-mimi", name: "Mimi Alemu", email: "mimi@gebeta.com", active: true },

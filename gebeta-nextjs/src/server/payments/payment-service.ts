@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db/prisma";
 import { saveReceipt } from "../storage/receipt-store";
+import { uploadAssetToCloudinary } from "../storage/cloudinary-service";
 import { TRANSFER_PROVIDER_IDS } from "../orders/pricing";
 
 const GEBETA_ROLES = ["super_admin", "manager"] as const;
@@ -37,11 +38,16 @@ async function mirrorPaymentStatus(tx: Tx, checkoutId: string, status: string) {
 }
 
 async function notifyStaff(tx: Tx, title: string, body: string, data: Record<string, unknown>) {
-  for (const userId of await staffUserIds()) {
-    await tx.notification.create({
-      data: { userId, title, body, data: JSON.stringify(data) },
-    });
-  }
+  const staff = await tx.userRole.findMany({
+    where: { role: { name: { in: ["super_admin", "manager"] } }, user: { status: "active" } },
+    select: { userId: true },
+  });
+  const userIds = [...new Set(staff.map((row) => row.userId))];
+  if (userIds.length === 0) return;
+  const serialized = JSON.stringify(data);
+  await tx.notification.createMany({
+    data: userIds.map((userId) => ({ userId, title, body, data: serialized })),
+  });
 }
 
 /** Read-only payment status for the owning customer, owning sellers, and Gebeta staff. */
@@ -136,16 +142,37 @@ export async function submitReceipt(input: {
   if (checkout.payment.status !== "PENDING" && checkout.payment.status !== "PENDING_VERIFICATION") {
     throw new PaymentError("INVALID_STATE", "This payment can no longer be updated.", 409);
   }
-  const receiptPath = await saveReceipt(checkout.payment.id, bytes, input.mimeType);
+  let receiptPath: string;
+  let receiptAssetId: string | null = null;
+  const useCloudinary =
+    process.env.NODE_ENV !== "test" &&
+    Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+  if (useCloudinary) {
+    const asset = await uploadAssetToCloudinary({
+      bytes,
+      mimeType: input.mimeType,
+      originalFilename: `receipt-${checkout.payment.id}`,
+      ownerType: "payment",
+      ownerId: checkout.payment.id,
+      uploadedById: input.actorId,
+      isPrivate: true,
+    });
+    receiptPath = asset.secureUrl;
+    receiptAssetId = asset.id;
+  } else {
+    receiptPath = await saveReceipt(checkout.payment.id, bytes, input.mimeType);
+  }
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.update({
       where: { id: checkout.payment!.id },
       data: {
         status: "PENDING_VERIFICATION",
         receiptPath,
+        receiptAssetId,
         receiptMimeType: input.mimeType,
         receiptSize: bytes.length,
         receiptProvider: input.provider ?? checkout.payment!.receiptProvider,
+        rejectionReason: null,
         ...(input.reference ? { reference: input.reference } : {}),
       },
     });
@@ -168,7 +195,7 @@ export async function submitReceipt(input: {
       paymentId: payment.id,
     });
     return payment;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 /** Gebeta-only receipt review (mandatory rule 6: sellers may view but never change payment status). */
@@ -177,9 +204,18 @@ export async function reviewBankTransfer(input: {
   actorId: string;
   actorRoles: readonly string[];
   approve: boolean;
+  reason?: string | null;
 }) {
   if (!isGebeta(input.actorRoles)) {
     throw new PaymentError("FORBIDDEN", "Only Gebeta staff can review payments.", 403);
+  }
+  const cleanReason = input.reason?.trim() ?? "";
+  if (!input.approve && cleanReason.length < 3) {
+    throw new PaymentError(
+      "REJECTION_REASON_REQUIRED",
+      "Provide a reason (at least 3 characters) when rejecting a payment receipt.",
+      400,
+    );
   }
   const payment = await prisma.payment.findUnique({ where: { id: input.paymentId }, include: { checkout: true } });
   if (!payment) throw new PaymentError("NOT_FOUND", "Payment not found.", 404);
@@ -192,7 +228,12 @@ export async function reviewBankTransfer(input: {
   return prisma.$transaction(async (tx) => {
     const updatedPayment = await tx.payment.update({
       where: { id: payment.id },
-      data: { status: nextStatus, reviewedById: input.actorId, reviewedAt: new Date() },
+      data: {
+        status: nextStatus,
+        reviewedById: input.actorId,
+        reviewedAt: new Date(),
+        rejectionReason: input.approve ? null : cleanReason,
+      },
     });
     await mirrorPaymentStatus(tx, checkout.id, nextStatus);
     await tx.auditLog.create({
@@ -201,7 +242,11 @@ export async function reviewBankTransfer(input: {
         action: input.approve ? "payment.approved" : "payment.rejected",
         resource: "payment",
         resourceId: payment.id,
-        metadata: JSON.stringify({ checkoutId: checkout.id, amount: payment.amount }),
+        metadata: JSON.stringify({
+          checkoutId: checkout.id,
+          amount: payment.amount,
+          ...(input.approve ? {} : { reason: cleanReason }),
+        }),
       },
     });
     await tx.notification.create({
@@ -211,8 +256,12 @@ export async function reviewBankTransfer(input: {
         title: input.approve ? "Payment confirmed" : "Payment rejected",
         body: input.approve
           ? `Your payment for order #GBT${checkout.parentCode} was confirmed.`
-          : `Your payment for order #GBT${checkout.parentCode} was rejected. Please contact support.`,
-        data: JSON.stringify({ checkoutId: checkout.id, paymentId: payment.id }),
+          : `Your payment for order #GBT${checkout.parentCode} was rejected: ${cleanReason}`,
+        data: JSON.stringify({
+          checkoutId: checkout.id,
+          paymentId: payment.id,
+          ...(input.approve ? {} : { reason: cleanReason }),
+        }),
       },
     });
     return updatedPayment;

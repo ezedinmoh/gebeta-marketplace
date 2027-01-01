@@ -43,8 +43,9 @@ class MapTile {
   double lng,
   int zoom,
   double width,
-  double height,
-) {
+  double height, {
+  String layer = 'street',
+}) {
   final centre = worldPoint(lat, lng, zoom);
   final left = centre.x - width / 2.0;
   final top = centre.y - height / 2.0;
@@ -59,10 +60,13 @@ class MapTile {
     if (ty < 0 || ty >= count) continue;
     for (var tx = minTx; tx <= maxTx; tx++) {
       final wrapped = ((tx % count) + count) % count;
+      final url = layer == 'satellite'
+          ? 'https://mt${(wrapped + ty) % 4}.google.com/vt/lyrs=y&x=$wrapped&y=$ty&z=$zoom'
+          : 'https://mt${(wrapped + ty) % 4}.google.com/vt/lyrs=m&x=$wrapped&y=$ty&z=$zoom';
       tiles.add(
         MapTile(
-          key: '$zoom/$tx/$ty',
-          url: 'https://tile.openstreetmap.org/$zoom/$wrapped/$ty.png',
+          key: '$layer/$zoom/$tx/$ty',
+          url: url,
           left: tx * tileSize - left,
           top: ty * tileSize - top,
         ),

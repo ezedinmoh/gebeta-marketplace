@@ -43,6 +43,10 @@ export async function createProductForBusiness(input: {
   name: string;
   description?: string | null;
   price: number;
+  image?: string | null;
+  cloudinaryPublicId?: string | null;
+  gallery?: string[] | null;
+  featured?: boolean;
   available?: boolean;
 }) {
   if (!hasPermission(input.actorRoles, "create", "products")) {
@@ -69,6 +73,10 @@ export async function createProductForBusiness(input: {
       name: input.name.trim(),
       description: input.description?.trim() ?? null,
       price: input.price,
+      image: input.image ?? null,
+      cloudinaryPublicId: input.cloudinaryPublicId ?? null,
+      gallery: input.gallery?.length ? JSON.stringify(input.gallery) : null,
+      featured: input.featured ?? false,
       available: input.available ?? true,
     },
   });

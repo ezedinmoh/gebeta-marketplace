@@ -37,11 +37,26 @@ export function saveCheckoutDraft(draft: CheckoutDraft): boolean { return writeJ
  */
 export function quoteCheckout(cart: CartItem[], zone: string, promo = "") {
   const data = getAppData();
-  return deliveryQuote(cart.map((item) => {
-    const product = data.products.find((p) => p.id === item.juice.id && p.available !== false);
-    if (!product) throw new Error("A product is no longer available. Remove it from your cart.");
+  const vendors = [...data.vendors];
+  const items = cart.map((item) => {
+    const localProduct = data.products.find((p) => p.id === item.juice.id);
+    const product = localProduct ?? item.juice;
+    if (product.available === false) {
+      throw new Error(`${product.name} is currently unavailable. Remove it from your cart.`);
+    }
+    const fallbackVendor = data.vendors[0];
+    if (fallbackVendor && !vendors.some((v) => v.id === product.vendorId)) {
+      vendors.push({
+        ...fallbackVendor,
+        id: product.vendorId,
+        name: "Gebeta Store",
+        deliveryFee: 40,
+        deliveryTime: "25–35 min",
+      });
+    }
     return { ...item, juice: product, unitPrice: unitPrice(product, item.size) };
-  }), data.vendors, zone, promo);
+  });
+  return deliveryQuote(items, vendors, zone, promo);
 }
 
 export function validateCheckout(draft: CheckoutDraft): CheckoutDraft {
@@ -119,7 +134,10 @@ export async function submitCheckout(cart: CartItem[], draft: CheckoutDraft, req
     }
 
     notifyOrders();
-    return checkoutToUiOrders(result.checkout);
+    return checkoutToUiOrders({
+      ...result.checkout,
+      orders: result.checkout.orders ?? result.orders ?? [],
+    });
   } catch (error) {
     if (error instanceof ApiClientError && error.status === 401) {
       throw new Error("Sign in to place your order.");
@@ -135,16 +153,10 @@ export function getCheckoutIdForRequest(requestId: string): string | null {
 
 export async function visibleOrders(): Promise<Order[]> {
   const account = await getCurrentAccount();
-  if (!account) return getPlaceholderOrders();
+  if (!account) return [];
 
-  try {
-    const result = await gebetaApi.orders.listMine();
-    if (!result.checkouts.length) return getPlaceholderOrders();
-    return result.checkouts.flatMap((co) => checkoutToUiOrders(co as ApiCheckout));
-  } catch {
-    // Fall back to placeholder if the API is unavailable.
-    return getPlaceholderOrders();
-  }
+  const result = await gebetaApi.orders.listMine();
+  return result.checkouts.flatMap((co) => checkoutToUiOrders(co as ApiCheckout));
 }
 
 export async function getVisibleOrder(id: string): Promise<Order | null> {
@@ -155,9 +167,12 @@ export async function getVisibleOrder(id: string): Promise<Order | null> {
     try {
       const result = await gebetaApi.orders.get(id);
       // id may be a seller order id or a checkout id.
-      const allOrders = checkoutToUiOrders(result.checkout as ApiCheckout);
+      const allOrders = checkoutToUiOrders({
+        ...(result.checkout as ApiCheckout),
+        orders: (result.checkout as ApiCheckout).orders ?? result.orders ?? [],
+      });
       // Find matching by seller order id or return lead order.
-      const matched = allOrders.find((o) => o.id === id) ?? checkoutToLeadOrder(result.checkout as ApiCheckout);
+      const matched = allOrders.find((o) => o.id === id) ?? allOrders[0] ?? null;
       if (matched) return matched;
     } catch (error) {
       if (error instanceof ApiClientError && error.status === 404) {
@@ -172,9 +187,7 @@ export async function getVisibleOrder(id: string): Promise<Order | null> {
     }
   }
 
-  // Fall back to placeholder orders.
-  const placeholders = getPlaceholderOrders();
-  return placeholders.find((o) => o.id === id) ?? null;
+  return null;
 }
 
 export async function updateChapaPayment(id: string): Promise<void> {

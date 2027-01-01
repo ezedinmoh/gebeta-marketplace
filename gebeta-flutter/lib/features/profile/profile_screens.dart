@@ -772,9 +772,7 @@ class _ProfileSettingScreenState extends State<ProfileSettingScreen> {
                 onChanged: (_) => setState(() => _confirmingPhone = false),
               ),
               if (_confirmingPhone) ...[
-                const GebetaDemoNotice(
-                  text: 'No SMS is sent yet. Use the confirmation code ${DemoCredentials.verificationCode}.',
-                ),
+                const SizedBox.shrink(),
                 JourneyField(
                   label: 'Confirmation code',
                   icon: LucideIcons.hash,

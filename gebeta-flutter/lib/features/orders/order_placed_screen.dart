@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/data/catalog_data.dart';
 import '../../core/models/models.dart';
+import '../../core/services/gebeta_repository.dart';
 import '../../core/state/gebeta_state.dart';
 import '../../core/theme/gebeta_theme.dart';
 import '../../core/theme/gebeta_tokens.dart';
@@ -29,6 +30,7 @@ class OrderPlacedScreen extends StatefulWidget {
 
 class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
   bool _copied = false;
+  bool _loadingRemote = false;
 
   @override
   void initState() {
@@ -37,7 +39,25 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       if (context.read<GebetaOrdersState>().consumeCelebrate(widget.orderId)) {
         HapticFeedback.heavyImpact();
       }
+      _ensureOrderLoaded();
     });
+  }
+
+  Future<void> _ensureOrderLoaded() async {
+    final exists = context.read<GebetaOrdersState>().orders.any(
+          (o) => o.id == widget.orderId || o.requestId == widget.orderId,
+        );
+    if (exists) return;
+    setState(() => _loadingRemote = true);
+    try {
+      final result = await GebetaRepository.instance.api.getOrder(widget.orderId);
+      GebetaRepository.instance.cacheApiCheckout(result);
+      if (mounted) context.read<GebetaOrdersState>().refresh();
+    } catch (_) {
+      // Leave null so the fallback UI renders cleanly.
+    } finally {
+      if (mounted) setState(() => _loadingRemote = false);
+    }
   }
 
   @override
@@ -46,9 +66,17 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
     final catalog = context.watch<GebetaCatalogState>();
     final account = context.watch<GebetaAccountState>();
     final order = ordersState.orders.cast<Order?>().firstWhere(
-          (o) => o!.id == widget.orderId,
+          (o) => o!.id == widget.orderId || o.requestId == widget.orderId,
           orElse: () => null,
         );
+    if (order == null && _loadingRemote) {
+      return const Scaffold(
+        backgroundColor: GebetaColors.plum,
+        body: Center(
+          child: CircularProgressIndicator(color: GebetaColors.white),
+        ),
+      );
+    }
     final List<Order> related = order != null && order.requestId != null
         ? ordersState.orders.where((o) => o.requestId == order.requestId).toList()
         : (order != null ? [order] : <Order>[]);
@@ -72,11 +100,16 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
           (p) => p!.id == order?.checkout?.provider,
           orElse: () => null,
         );
-    final paymentStatus = order?.checkout?.paymentStatus == 'PAID'
+    final rawPaymentStatus = order?.checkout?.paymentStatus ?? 'PENDING';
+    final isPaid = rawPaymentStatus == 'PAID';
+    final isRejected = rawPaymentStatus == 'REJECTED';
+    final paymentStatus = isPaid
         ? 'Payment verified'
-        : order?.checkout?.paymentStatus == 'PENDING_VERIFICATION'
-            ? 'Receipt sent · waiting for the store to verify'
-            : 'Payment pending';
+        : isRejected
+            ? 'Payment rejected · please contact support'
+            : rawPaymentStatus == 'PENDING_VERIFICATION'
+                ? 'Receipt received · awaiting admin verification'
+                : 'Payment pending verification';
     final pad = MediaQuery.paddingOf(context);
 
     return Scaffold(
@@ -124,7 +157,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         ),
                         Expanded(
                           child: Text(
-                            'ORDER CONFIRMED',
+                            isPaid
+                                ? 'ORDER CONFIRMED'
+                                : isRejected
+                                    ? 'PAYMENT REJECTED'
+                                    : 'AWAITING VERIFICATION',
                             textAlign: TextAlign.right,
                             style: GebetaText.body(
                               size: 9,
@@ -155,25 +192,57 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                         width: 92,
                         height: 92,
                         decoration: BoxDecoration(
-                          color: GebetaColors.green,
+                          color: isPaid
+                              ? GebetaColors.green
+                              : isRejected
+                                  ? const Color(0xFFDC2626)
+                                  : GebetaColors.orange,
                           shape: BoxShape.circle,
-                          border: Border.all(color: GebetaColors.greenDark, width: 8),
+                          border: Border.all(
+                            color: isPaid
+                                ? GebetaColors.greenDark
+                                : isRejected
+                                    ? const Color(0xFF991B1B)
+                                    : const Color(0xFFB45309),
+                            width: 8,
+                          ),
                         ),
-                        child: const Icon(LucideIcons.check, size: 42, color: GebetaColors.plumDark),
+                        child: Icon(
+                          isPaid
+                              ? LucideIcons.check
+                              : isRejected
+                                  ? LucideIcons.xCircle
+                                  : LucideIcons.clock,
+                          size: 42,
+                          color: isPaid ? GebetaColors.plumDark : Colors.white,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'THANK YOU FOR ORDERING LOCAL',
+                        isPaid
+                            ? 'PAYMENT VERIFIED'
+                            : isRejected
+                                ? 'VERIFICATION FAILED'
+                                : 'PAYMENT RECEIPT RECEIVED',
                         style: GebetaText.body(
                           size: 9,
                           weight: FontWeight.w800,
-                          color: GebetaColors.green,
+                          color: isPaid
+                              ? GebetaColors.green
+                              : isRejected
+                                  ? const Color(0xFFFCA5A5)
+                                  : GebetaColors.orange,
                           letterSpacing: 1.6,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Order placed!',
+                        isPaid
+                            ? 'Order confirmed!'
+                            : isRejected
+                                ? 'Payment rejected'
+                                : 'Receipt received!',
+                        textAlign: TextAlign.center,
                         style: GebetaText.display(
                           size: 34,
                           color: GebetaColors.ivory,
@@ -182,7 +251,11 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Thanks, $firstName. ${related.length > 1 ? 'Your order from ${related.length} stores is in.' : '${storeNames.first} has your order.'}',
+                        isPaid
+                            ? 'Thanks, $firstName. ${related.length > 1 ? 'Your order from ${related.length} stores is confirmed.' : '${storeNames.first} has your confirmed order.'}'
+                            : isRejected
+                                ? 'Your payment receipt could not be verified. Please contact Gebeta support for assistance.'
+                                : 'Thanks, $firstName. We received your payment receipt. Our admin team will verify your transfer and notify you as soon as possible.',
                         textAlign: TextAlign.center,
                         style: GebetaText.body(size: 14, color: GebetaColors.plumSoft),
                       ),

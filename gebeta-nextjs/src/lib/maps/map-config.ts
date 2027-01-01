@@ -1,7 +1,6 @@
 /**
  * Centralized map & tile provider configuration for Gebeta Marketplace.
- * Respects OpenStreetMap attribution and provider terms.
- * Never hardcode unofficial Google tile endpoints or label street tiles as satellite.
+ * Matches Liyu Cafe's free Google Maps Roadmap + Satellite Hybrid layers.
  */
 
 export interface MapLayerConfig {
@@ -13,41 +12,45 @@ export interface MapLayerConfig {
   subdomains?: string[];
 }
 
-const DEFAULT_OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const DEFAULT_OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>';
+export const GOOGLE_ROADMAP_TILE_URL =
+  "https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}";
+export const GOOGLE_SATELLITE_HYBRID_TILE_URL =
+  "https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}";
+export const GOOGLE_TILE_SUBDOMAINS = ["0", "1", "2", "3"];
+export const GOOGLE_MAPS_ATTRIBUTION =
+  '&copy; <a href="https://maps.google.com" target="_blank" rel="noopener noreferrer">Google Maps</a>';
 
 export function getMapLayers(): MapLayerConfig[] {
   const streetUrl =
-    process.env.NEXT_PUBLIC_MAP_TILE_URL?.trim() || DEFAULT_OSM_TILE_URL;
+    process.env.NEXT_PUBLIC_MAP_TILE_URL?.trim() || GOOGLE_ROADMAP_TILE_URL;
   const streetAttribution =
-    process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION?.trim() || DEFAULT_OSM_ATTRIBUTION;
+    process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION?.trim() || GOOGLE_MAPS_ATTRIBUTION;
 
-  const layers: MapLayerConfig[] = [
+  const satelliteUrl =
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL?.trim() ||
+    GOOGLE_SATELLITE_HYBRID_TILE_URL;
+  const satelliteAttribution =
+    process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION?.trim() ||
+    GOOGLE_MAPS_ATTRIBUTION;
+
+  return [
     {
       id: "street",
       label: "Map",
       url: streetUrl,
       attribution: streetAttribution,
-      maxZoom: 19,
+      maxZoom: 20,
+      subdomains: streetUrl.includes("{s}") ? GOOGLE_TILE_SUBDOMAINS : undefined,
     },
-  ];
-
-  // Satellite imagery is ONLY exposed when an explicitly compliant provider is configured.
-  const satelliteUrl = process.env.NEXT_PUBLIC_MAP_SATELLITE_TILE_URL?.trim();
-  const satelliteAttribution =
-    process.env.NEXT_PUBLIC_MAP_SATELLITE_ATTRIBUTION?.trim();
-  if (satelliteUrl && satelliteAttribution) {
-    layers.push({
+    {
       id: "satellite",
       label: "Satellite",
       url: satelliteUrl,
       attribution: satelliteAttribution,
-      maxZoom: 19,
-    });
-  }
-
-  return layers;
+      maxZoom: 20,
+      subdomains: satelliteUrl.includes("{s}") ? GOOGLE_TILE_SUBDOMAINS : undefined,
+    },
+  ];
 }
 
 export const ADDIS_ABABA_CENTER: [number, number] = [9.0192, 38.7525];

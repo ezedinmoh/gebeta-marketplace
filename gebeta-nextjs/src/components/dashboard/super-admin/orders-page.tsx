@@ -482,8 +482,8 @@ export function SuperAdminOrdersPage({ data }: SuperAdminPageProps) {
               ? `Approve receipt for ${orderNumber(receiptDecision.order.id)}?`
               : `Reject receipt for ${orderNumber(receiptDecision.order.id)}?`
           }
-          description="Updates local demo payment verification status only. No live bank or payment provider is contacted."
-          confirmLabel={receiptDecision.approve ? "Approve demo receipt" : "Reject demo receipt"}
+          description="Updates the payment verification status for this order in Gebeta."
+          confirmLabel={receiptDecision.approve ? "Approve receipt" : "Reject receipt"}
           destructive={!receiptDecision.approve}
           pending={mutation.isPending}
           onClose={() => setReceiptDecision(null)}

@@ -3,5 +3,5 @@
 import { ModulePage } from "@/components/dashboard/module";
 
 export default function Page() {
-  return <Page />;
+  return <ModulePage resource="customers" />;
 }

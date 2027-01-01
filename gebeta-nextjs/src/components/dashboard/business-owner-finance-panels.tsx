@@ -323,7 +323,7 @@ export function OwnerFinancePayoutsAndRefundsPanel({ metrics, mode }: { metrics:
               </table>
             </div>
           ) : <Empty text="No payout statements recorded yet." />}
-          <p className="gd-bb-note" style={{ marginTop: 8 }}>Payouts are processed manually each month by Gebeta Finance (demo — no transfer initiated).</p>
+          <p className="gd-bb-note" style={{ marginTop: 8 }}>Payouts are processed manually each month by Gebeta Finance.</p>
         </Panel>
       </div>
     );

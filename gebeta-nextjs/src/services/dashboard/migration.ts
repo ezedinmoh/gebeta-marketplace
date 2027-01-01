@@ -48,49 +48,8 @@ export function migrateData(old: LegacyData, now: Date): AppData {
     "delivered",
     "cancelled",
   ];
-  const demoOrders: Order[] = Array.from({ length: 168 }, (_, i) => {
-    const shop = old.vendors[i % old.vendors.length];
-    const product = old.products.find((p) => p.vendorId === shop?.id) ?? old.products[0];
-    if (!shop || !product) throw new Error("Catalog missing");
-    const created = new Date(
-      now.getTime() - Math.floor(i / 6) * 86400000 - (i % 6) * 3600000,
-    ).toISOString();
-    const status = statuses[i % statuses.length] ?? "placed";
-    return {
-      id: `demo-order-${String(10000000000 + i)}`,
-      demo: true,
-      customer_id: "user-customer",
-      shop_id: shop.id,
-      items: [
-        {
-          productId: product.id,
-          name: product.name,
-          size: "M",
-          quantity: 1 + (i % 3),
-          unitPrice: product.detailPrice ?? product.price,
-        },
-      ],
-      status,
-      address: "Bole Medhanialem, Addis Ababa",
-      zone: "Bole",
-      payment_method: i % 2 ? "Telebirr" : "Direct Bank Transfer",
-      subtotal: (product.detailPrice ?? product.price) * (1 + (i % 3)),
-      delivery_fee: 40,
-      delivery_minutes: 20,
-      rider_id: ["ready", "picked_up", "delivered"].includes(status) ? "rider-abel" : null,
-      created_at: created,
-      status_times: { placed: created },
-      checkout: {
-        name: "Demo Customer",
-        phone: "+251911234567",
-        location: null,
-        provider: "CBE",
-        receipt: null,
-        paymentStatus: i % 13 === 0 ? "PENDING_VERIFICATION" : "PAID",
-      },
-      ...(i % 19 === 0 ? { issue: "Pickup is taking longer than expected" } : {}),
-    };
-  });
+  // Real orders come from Neon PostgreSQL — never seed 168 fake demo orders.
+  const demoOrders: Order[] = [];
   const promotions = coupons.map((c) => ({
     ...c,
     startsAt: new Date(now.getTime() - 86400000).toISOString(),

@@ -59,6 +59,45 @@ class GebetaApiClient {
         idempotencyKey: idempotencyKey,
       );
 
+  /// Uploads a file via multipart POST to the shared backend upload API
+  /// (e.g. `/api/uploads` on the same host origin as `apiBaseUrl`).
+  Future<Map<String, dynamic>> uploadMultipart({
+    required String url,
+    required List<int> bytes,
+    required String filename,
+    required String ownerType,
+    String? ownerId,
+  }) async {
+    final req = http.MultipartRequest('POST', Uri.parse(url));
+    req.headers['Accept'] = 'application/json';
+    final accessToken = await _tokenStore.readAccessToken();
+    if (accessToken != null && accessToken.isNotEmpty) {
+      req.headers['Authorization'] = 'Bearer $accessToken';
+    }
+    req.fields['ownerType'] = ownerType;
+    if (ownerId != null && ownerId.isNotEmpty) {
+      req.fields['ownerId'] = ownerId;
+    }
+    req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+    final streamed = await _http.send(req);
+    final response = await http.Response.fromStream(streamed);
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300 || decoded['success'] == false) {
+      throw ApiException(
+        code: 'UPLOAD_FAILED',
+        message: (decoded['message'] as String?) ?? 'File upload failed.',
+        statusCode: response.statusCode,
+      );
+    }
+    return (decoded['data'] as Map<String, dynamic>?) ?? decoded;
+  }
+
+  /// Resolves root-level `/api/*` URL from `apiBaseUrl` (strips trailing `/v1`).
+  String rootApiUrl(String path) {
+    final root = _baseUrl.replaceAll(RegExp(r'/v1$'), '');
+    return '$root$path';
+  }
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {

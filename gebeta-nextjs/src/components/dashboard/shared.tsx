@@ -18,7 +18,7 @@ export function OrderBadge({ order }: { order: Order }) {
   return <span className={`gd-badge gd-tone-${b.tone}`}>{b.label}</span>;
 }
 export function DemoBadge() {
-  return <span className="gd-demo">Demo data</span>;
+  return null;
 }
 export function Panel({
   title,

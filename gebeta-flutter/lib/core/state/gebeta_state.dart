@@ -131,16 +131,26 @@ class GebetaCatalogState extends ChangeNotifier {
 
   final GebetaRepository _repo;
   bool _syncing = false;
+  bool _hasSynced = false;
+  String? _syncError;
+
   bool get syncing => _syncing;
+  bool get hasSynced => _hasSynced;
+  String? get syncError => _syncError;
 
   /// Syncs live vendors and products from `/api/v1/vendors` and `/api/v1/products`.
+  /// Always replaces local cached products with the authoritative backend catalog.
   Future<void> syncFromApi() async {
     if (_syncing) return;
     _syncing = true;
+    _syncError = null;
     notifyListeners();
     try {
       await _repo.syncVendorsFromApi();
       await _repo.syncProductsFromApi();
+      _hasSynced = true;
+    } catch (err) {
+      _syncError = err.toString();
     } finally {
       _syncing = false;
       notifyListeners();
@@ -213,9 +223,18 @@ class GebetaShoppingState extends ChangeNotifier {
 
   void _loadForCurrentAccount() {
     _loadedUserId = _account.account?.id;
-    _state = _loadedUserId != null
+    final loaded = _loadedUserId != null
         ? _repo.mergeGuestIntoAccount(_loadedUserId!)
         : _repo.readShopping();
+    final cleanedCart = loaded.cart
+        .where((item) => !_repo.isLegacySeedProductId(item.product.id))
+        .toList();
+    if (cleanedCart.length != loaded.cart.length) {
+      _state = loaded.copyWith(cart: cleanedCart);
+      _repo.writeShopping(_loadedUserId, _state);
+    } else {
+      _state = loaded;
+    }
   }
 
   void _save(ShoppingState next) {
@@ -269,6 +288,10 @@ class GebetaShoppingState extends ChangeNotifier {
 
   void replaceCart(List<CartItem> nextCart) {
     _save(_state.copyWith(cart: nextCart));
+  }
+
+  void clearCart() {
+    _save(_state.copyWith(cart: []));
   }
 
   void clearCartAndMarkOrdered(String name) {

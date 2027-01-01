@@ -243,7 +243,7 @@ export function FinancePaymentsTab({
                       setSelected(null);
                     }}
                   >
-                    <Check size={15} /> Approve demo receipt
+                    <Check size={15} /> Approve receipt
                   </button>
                 </>
               ) : (

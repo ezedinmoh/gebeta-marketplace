@@ -268,7 +268,6 @@ export function SuperAdminOrderDetailPage({
               <DetailList
                 items={[
                   ["Address", order.address],
-                  ["Delivery zone", order.zone],
                   ["Estimated time", `${order.delivery_minutes} min`],
                 ]}
               />
@@ -559,9 +558,9 @@ export function SuperAdminOrderDetailPage({
       )}
       {receiptDecision !== null && (
         <ConfirmDialog
-          title={receiptDecision ? "Approve demo receipt?" : "Reject demo receipt?"}
-          description="Updates local demo payment verification status only. No live provider is contacted."
-          confirmLabel={receiptDecision ? "Approve demo receipt" : "Reject demo receipt"}
+          title={receiptDecision ? "Approve payment receipt?" : "Reject payment receipt?"}
+          description="Updates the payment verification status for this order in Gebeta."
+          confirmLabel={receiptDecision ? "Approve receipt" : "Reject receipt"}
           destructive={!receiptDecision}
           pending={mutation.isPending}
           onClose={() => setReceiptDecision(null)}

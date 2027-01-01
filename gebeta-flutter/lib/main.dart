@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -25,6 +27,7 @@ Future<void> main() async {
   final prefsState = GebetaPreferencesState(repo);
   final accountState = GebetaAccountState(repo);
   final catalogState = GebetaCatalogState(repo);
+  unawaited(catalogState.syncFromApi());
   final shoppingState = GebetaShoppingState(repo, accountState);
   final ordersState = GebetaOrdersState(repo, accountState);
 

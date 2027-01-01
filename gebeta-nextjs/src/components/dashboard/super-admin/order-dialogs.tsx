@@ -176,7 +176,7 @@ export function AssignRiderModal({
   return (
     <ModalDialog
       title={isReassign ? `Reassign rider · ${orderNumber(order.id)}` : `Assign rider · ${orderNumber(order.id)}`}
-      description={`Delivery zone: ${order.zone}. Only active riders are selectable.`}
+      description={`Delivery address: ${order.address}. Only active riders are selectable.`}
       dirty={riderId !== (order.rider_id ?? "") || reason.trim().length > 0}
       pending={pending}
       onClose={onClose}

@@ -181,7 +181,11 @@ async function priceCart(input: {
     }
     const product = productMap.get(item.productId);
     if (!product) {
-      throw new OrderError("PRODUCT_UNAVAILABLE", "One or more products are unavailable.", 409);
+      throw new OrderError(
+        "PRODUCT_UNAVAILABLE",
+        `Product "${item.productId}" is no longer available. Remove it from your cart and add the current item.`,
+        409,
+      );
     }
     if (input.validateStock && product.stock !== null && product.stock < item.quantity) {
       throw new OrderError("PRODUCT_UNAVAILABLE", "One or more products are out of stock.", 409);

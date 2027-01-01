@@ -323,4 +323,4 @@ export function familyStep(product: Product, direction: number, catalog: Product
   return family[(Math.max(0, index) + direction + family.length) % family.length] ?? product;
 }
 export function formatSold(value: number) { return value >= 1000 ? `${(value / 1000).toFixed(1).replace(".0", "")}k` : `${value}`; }
-export function formatPrice(value: number) { return `${value.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })} ETB`; }
+export function formatPrice(value: number) { const num = Number.isFinite(Number(value)) ? Number(value) : 0; return `${num.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(num) ? 0 : 2, maximumFractionDigits: 2 })} ETB`; }

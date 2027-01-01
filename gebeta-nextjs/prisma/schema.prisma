@@ -156,22 +156,30 @@ model Product {
   description   String?
   price         Int // charged medium/base price in whole ETB as used in catalog
   originalPrice Int? // display compare-at price (seller list price snapshot source)
-  image         String? // storefront image path snapshotted onto order items
-  amharicName   String?
-  family        String? // storefront family grouping label
-  sizePrices    String? // JSON {"S":number,"M":number,"L":number} for sized products
-  sold          Int      @default(0)
-  rating        Float?
-  reviewCount   Int      @default(0)
-  stock         Int? // null = stock untracked; otherwise units decremented at checkout
-  available     Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  image              String? // storefront image path / Cloudinary secure URL snapshotted onto order items
+  cloudinaryPublicId String?
+  gallery            String? // JSON array of gallery image URLs
+  amharicName        String?
+  family             String? // storefront family grouping label
+  sizePrices         String? // JSON {"S":number,"M":number,"L":number} for sized products
+  sold               Int      @default(0)
+  rating             Float?
+  reviewCount        Int      @default(0)
+  stock              Int? // null = stock untracked; otherwise units decremented at checkout
+  available          Boolean  @default(true)
+  featured           Boolean  @default(false)
+  externalSource     String? // e.g. "liyu-cafe" for idempotent migration tracking
+  externalId         String? // source product slug/ID
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category      Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  productImages ProductImage[]
+  @@unique([externalSource, externalId])
   @@index([businessId])
   @@index([categoryId])
   @@index([available])
+  @@index([featured])
 }
 model SellerApplication {
   id           String   @id @default(cuid())
@@ -294,9 +302,11 @@ model Payment {
   status          String    @default("PENDING") // PENDING | PENDING_VERIFICATION | PAID | REJECTED | REFUNDED | PARTIALLY_REFUNDED
   reference       String?   @unique
   receiptPath     String?
+  receiptAssetId  String?
   receiptMimeType String?
   receiptSize     Int?
   receiptProvider String? // transfer destination id chosen by the customer
+  rejectionReason String?
   reviewedById    String?
   reviewedAt      DateTime?
   createdAt       DateTime  @default(now())
@@ -305,6 +315,26 @@ model Payment {
   @@index([orderId])
   @@index([checkoutId])
   @@index([status])
+}
+
+model PaymentAccount {
+  id            String   @id @default(cuid())
+  paymentMethod String   @default("Direct Bank Transfer") // Direct Bank Transfer | Telebirr | CBE Birr
+  provider      String   // cbe-birr | telebirr | cbe-mobile | boa | etc.
+  bankName      String
+  accountHolder String
+  accountNumber String
+  branch        String?
+  instructions  String?
+  currency      String   @default("ETB")
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([active, sortOrder])
+  @@index([provider])
 }
 model Refund {
   id            String   @id @default(cuid())
@@ -485,4 +515,45 @@ model Banner {
   campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([placement, active, sortOrder])
+}
+
+// Centralized Cloudinary Asset Management (Phase 5)
+model Asset {
+  id               String         @id @default(cuid())
+  publicId         String         @unique
+  secureUrl        String
+  resourceType     String         @default("image") // image | raw | video
+  format           String?
+  originalFilename String?
+  mimeType         String
+  size             Int
+  width            Int?
+  height           Int?
+  folder           String
+  isPrivate        Boolean        @default(false)
+  uploadedById     String?
+  ownerType        String         @default("general") // product | business | user | payment | document | general
+  ownerId          String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  productImages    ProductImage[]
+
+  @@index([ownerType, ownerId])
+  @@index([uploadedById])
+  @@index([folder])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  assetId   String
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([productId, assetId])
+  @@index([productId, sortOrder])
+  @@index([assetId])
 }

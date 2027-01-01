@@ -701,33 +701,33 @@ const List<TransferProvider> transferProviders = [
     id: 'cbe-birr',
     name: 'CBE Birr',
     bank: 'Commercial Bank of Ethiopia',
-    number: 'CBE-0001',
+    number: '0983029638',
     holder: 'Gebeta Marketplace',
   ),
   TransferProvider(
     id: 'telebirr',
     name: 'Telebirr',
     bank: 'Telebirr wallet',
-    number: 'TELE-0002',
+    number: '0983029638',
     holder: 'Gebeta Marketplace',
   ),
   TransferProvider(
     id: 'cbe-mobile',
     name: 'CBE Mobile Banking',
     bank: 'Commercial Bank of Ethiopia',
-    number: 'CBE-0003',
+    number: '1000431481859',
     holder: 'Gebeta Marketplace',
   ),
   TransferProvider(
     id: 'boa',
     name: 'Bank of Abyssinia (BOA)',
     bank: 'Bank of Abyssinia',
-    number: 'BOA-0004',
+    number: '305689752',
     holder: 'Gebeta Marketplace',
   ),
 ];
 
-const bool transferDetailsConfigured = false;
+const bool transferDetailsConfigured = true;
 const DeliveryLocation storePickupLocation = DeliveryLocation(
   lat: 8.9971,
   lng: 38.7867,

@@ -31,7 +31,8 @@ class OsmTrackingMap extends StatefulWidget {
 }
 
 class _OsmTrackingMapState extends State<OsmTrackingMap> {
-  int _zoom = 14;
+  int _zoom = 15;
+  String _layer = 'street';
   late double _centerLat;
   late double _centerLng;
 
@@ -102,7 +103,14 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
           builder: (context, constraints) {
             final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 340.0;
             final height = widget.height;
-            final tileGrid = tilesFor(_centerLat, _centerLng, _zoom, width, height);
+            final tileGrid = tilesFor(
+              _centerLat,
+              _centerLng,
+              _zoom,
+              width,
+              height,
+              layer: _layer,
+            );
 
             Offset project(double lat, double lng) {
               final wp = worldPoint(lat, lng, _zoom);
@@ -212,22 +220,30 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
                   ),
                 ),
 
-                // Right zoom & recenter controls
+                // Right layer, zoom & recenter controls
                 Positioned(
                   right: 10,
                   top: 10,
                   child: Column(
                     children: [
                       _MapButton(
+                        icon: _layer == 'street' ? LucideIcons.globe : LucideIcons.layers,
+                        label: _layer == 'street' ? 'Satellite view' : 'Street map',
+                        onTap: () => setState(
+                          () => _layer = _layer == 'street' ? 'satellite' : 'street',
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _MapButton(
                         icon: LucideIcons.plus,
                         label: 'Zoom in',
-                        onTap: () => setState(() => _zoom = (_zoom + 1).clamp(10, 18)),
+                        onTap: () => setState(() => _zoom = (_zoom + 1).clamp(10, 19)),
                       ),
                       const SizedBox(height: 6),
                       _MapButton(
                         icon: LucideIcons.minus,
                         label: 'Zoom out',
-                        onTap: () => setState(() => _zoom = (_zoom - 1).clamp(10, 18)),
+                        onTap: () => setState(() => _zoom = (_zoom - 1).clamp(10, 19)),
                       ),
                       const SizedBox(height: 6),
                       _MapButton(
@@ -239,7 +255,7 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
                   ),
                 ),
 
-                // Bottom route fallback notice + OSM attribution
+                // Bottom route fallback notice + Google Maps attribution
                 Positioned(
                   left: 10,
                   right: 10,
@@ -268,7 +284,7 @@ class _OsmTrackingMapState extends State<OsmTrackingMap> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          '© OpenStreetMap contributors',
+                          '© Google Maps',
                           style: GebetaText.body(size: 9.5, color: GebetaColors.mutedInk),
                         ),
                       ),

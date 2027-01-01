@@ -32,7 +32,7 @@ class _ShopsScreenState extends State<ShopsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(context.read<GebetaCatalogState>().syncFromApi().catchError((_) {}));
+      unawaited(context.read<GebetaCatalogState>().syncFromApi());
     });
   }
 

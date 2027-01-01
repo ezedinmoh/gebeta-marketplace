@@ -40,9 +40,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late String _requestId;
 
   bool _methodsOpen = false;
-  bool _zoneOpen = false;
   bool _busy = false;
   bool _uploading = false;
+  bool _detectingLocation = false;
   bool _copied = false;
   bool _placed = false;
   String _error = '';
@@ -107,13 +107,38 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  void _openMapPicker() {
+  Future<void> _detectLiveLocation() async {
+    if (_detectingLocation) return;
+    setState(() {
+      _detectingLocation = true;
+      _error = '';
+    });
+    try {
+      final loc = await GebetaRepository.instance.detectLiveLocation();
+      if (!mounted) return;
+      final addr = loc.address.length > 300 ? loc.address.substring(0, 300) : loc.address;
+      _addrCtrl.text = addr;
+      _patch(_draft.copyWith(location: loc, address: addr));
+      _openMapPicker(initialOverride: loc);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorTarget = 'delivery';
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+      _openMapPicker();
+    } finally {
+      if (mounted) setState(() => _detectingLocation = false);
+    }
+  }
+
+  void _openMapPicker({DeliveryLocation? initialOverride}) {
     showGebetaSheet<void>(
       context: context,
       title: 'Select Location',
       icon: LucideIcons.mapPin,
       builder: (sheetCtx) => _LocationPickerBody(
-        initial: _draft.location,
+        initial: initialOverride ?? _draft.location,
         onConfirm: (loc) {
           final addr = loc.address.length > 300 ? loc.address.substring(0, 300) : loc.address;
           _addrCtrl.text = addr;
@@ -165,7 +190,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           requestId: _requestId,
           address: _draft.address,
           zone: _draft.zone,
+          customerName: _draft.name,
+          customerPhone: _draft.phone,
           paymentMethod: _draft.method,
+          paymentProvider: _draft.provider,
           promoCode: _draft.promo.isNotEmpty ? _draft.promo : null,
           items: cartSnapshot
               .map((item) => {
@@ -174,9 +202,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   })
               .toList(),
         );
-        final checkout = apiResult['checkout'];
-        if (checkout is Map<String, dynamic> && checkout['id'] is String) {
-          targetOrderId = checkout['id'] as String;
+        final cached = GebetaRepository.instance.cacheApiCheckout(apiResult);
+        if (cached.isNotEmpty) {
+          targetOrderId = cached.first.id;
+        } else {
+          final checkout = apiResult['checkout'];
+          if (checkout is Map<String, dynamic> && checkout['id'] is String) {
+            targetOrderId = checkout['id'] as String;
+          }
         }
         if (targetOrderId == null || targetOrderId.isEmpty) {
           throw Exception('Order could not be confirmed by the server. Please try again.');
@@ -488,25 +521,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   Expanded(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(13),
-                      onTap: () {
-                        // Uses Addis Ababa Bole default coordinates when native GPS isn't granted.
-                        _openMapPicker();
-                      },
+                      onTap: _detectingLocation ? null : _detectLiveLocation,
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          color: GebetaColors.plum,
+                          color: _detectingLocation
+                              ? GebetaColors.plum.withValues(alpha: 0.72)
+                              : GebetaColors.plum,
                           borderRadius: BorderRadius.circular(13),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(LucideIcons.locateFixed, size: 16, color: GebetaColors.white),
+                            if (_detectingLocation)
+                              const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: GebetaColors.white,
+                                ),
+                              )
+                            else
+                              const Icon(LucideIcons.locateFixed, size: 16, color: GebetaColors.white),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'Detect My Location',
+                                _detectingLocation ? 'Detecting...' : 'Detect My Location',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GebetaText.body(
@@ -589,71 +631,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ],
                   ),
                 ),
-              // Collapsible zone selector
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: GebetaColors.line),
-                ),
-                child: Column(
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(13),
-                      onTap: () => setState(() => _zoneOpen = !_zoneOpen),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Delivery zone · ${_draft.zone}',
-                                style: GebetaText.body(
-                                  size: 13,
-                                  weight: FontWeight.w700,
-                                  color: GebetaColors.plum,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              _zoneOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                              size: 18,
-                              color: GebetaColors.plum,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_zoneOpen)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 8,
-                              children: deliveryZones.map((zone) {
-                                final selected = _draft.zone == zone.name;
-                                return GebetaChip(
-                                  label: zone.fee > 0 ? '${zone.name} · +${zone.fee}' : zone.name,
-                                  active: selected,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    _patch(_draft.copyWith(zone: zone.name));
-                                  },
-                                );
-                              }).toList(),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Coverage and delivery fees are estimates, not a confirmed service area.',
-                              style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
               if (_error.isNotEmpty && _errorTarget == 'delivery') GebetaErrorNote(_error),
             ],
           ),
@@ -851,8 +828,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
                 if (!transferDetailsConfigured)
-                  const GebetaDemoNotice(
-                    text: 'Payment account details are not configured for live transfers. Do not send money to the display-only numbers. Receipts are saved on this phone for review.',
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: GebetaColors.search,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: GebetaColors.line),
+                    ),
+                    child: Text(
+                      'Transfer the exact order total to the selected Gebeta Marketplace account and upload your receipt. Your payment will be reviewed by our team before confirmation.',
+                      style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk),
+                    ),
                   ),
                 Container(
                   width: double.infinity,
@@ -1343,13 +1330,18 @@ class _LocationPickerBody extends StatefulWidget {
 }
 
 class _LocationPickerBodyState extends State<_LocationPickerBody> {
-  static const double _mapHeight = 250;
+  static const double _mapHeight = 280;
   late DeliveryLocation _selected;
-  bool _chosen = false;
   bool _busy = false;
+  bool _locating = false;
+  bool _searching = false;
+  String _layer = 'street';
   String _error = '';
   bool _coordsOpen = false;
-  int _zoom = 15;
+  int _zoom = 16;
+  int _reverseSeq = 0;
+  List<DeliveryLocation> _searchResults = const [];
+  final TextEditingController _searchCtrl = TextEditingController();
   late TextEditingController _latCtrl;
   late TextEditingController _lngCtrl;
 
@@ -1360,42 +1352,88 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
         const DeliveryLocation(
           lat: 8.9971,
           lng: 38.7867,
-          address: 'Choose your delivery pin · map starts in Addis Ababa',
+          address: 'Bole, Addis Ababa',
         );
-    _chosen = widget.initial != null;
-    _latCtrl = TextEditingController(text: _selected.lat.toString());
-    _lngCtrl = TextEditingController(text: _selected.lng.toString());
+    _latCtrl = TextEditingController(text: _selected.lat.toStringAsFixed(5));
+    _lngCtrl = TextEditingController(text: _selected.lng.toStringAsFixed(5));
   }
 
   @override
   void dispose() {
+    _searchCtrl.dispose();
     _latCtrl.dispose();
     _lngCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _select(double lat, double lng) async {
+  Future<void> _select(double lat, double lng, {String? presetAddress}) async {
+    final seq = ++_reverseSeq;
     setState(() {
-      _chosen = true;
-      _busy = true;
+      _busy = presetAddress == null;
       _error = '';
+      _searchResults = const [];
       _selected = DeliveryLocation(
         lat: lat,
         lng: lng,
-        address: '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+        address: presetAddress ?? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
       );
       _latCtrl.text = lat.toStringAsFixed(5);
       _lngCtrl.text = lng.toStringAsFixed(5);
     });
+    if (presetAddress != null) return;
     try {
       final resolved = await GebetaRepository.instance.reverseLocation(lat, lng);
-      if (mounted) setState(() => _selected = resolved);
+      if (mounted && seq == _reverseSeq) {
+        setState(() => _selected = resolved);
+      }
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Address unavailable. You can confirm the pin.');
+      if (mounted && seq == _reverseSeq) {
+        setState(() => _error = 'Address lookup unavailable. You can still confirm this pin.');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && seq == _reverseSeq) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _detectHere() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _error = '';
+    });
+    try {
+      final detected = await GebetaRepository.instance.detectLiveLocation();
+      if (!mounted) return;
+      await _select(detected.lat, detected.lng, presetAddress: detected.address);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _runSearch(String q) async {
+    final trimmed = q.trim();
+    if (trimmed.length < 2) {
+      setState(() => _searchResults = const []);
+      return;
+    }
+    setState(() {
+      _searching = true;
+      _error = '';
+    });
+    try {
+      final items = await GebetaRepository.instance.searchLocations(trimmed);
+      if (!mounted) return;
+      setState(() => _searchResults = items);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Search unavailable. Drag or tap the map instead.');
+    } finally {
+      if (mounted) setState(() => _searching = false);
     }
   }
 
@@ -1404,15 +1442,83 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchCtrl,
+                textInputAction: TextInputAction.search,
+                onSubmitted: _runSearch,
+                decoration: InputDecoration(
+                  hintText: 'Search landmark, street or area…',
+                  isDense: true,
+                  prefixIcon: const Icon(LucideIcons.search, size: 16),
+                  suffixIcon: _searching
+                      ? const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : IconButton(
+                          icon: const Icon(LucideIcons.arrowRight, size: 16),
+                          onPressed: () => _runSearch(_searchCtrl.text),
+                        ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_searchResults.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 150),
+            decoration: BoxDecoration(
+              color: GebetaColors.paper,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: GebetaColors.line),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: _searchResults.length,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (_, idx) {
+                final item = _searchResults[idx];
+                return ListTile(
+                  dense: true,
+                  leading: const Icon(LucideIcons.mapPin, size: 16, color: GebetaColors.plum),
+                  title: Text(
+                    item.address,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GebetaText.body(size: 12),
+                  ),
+                  onTap: () => _select(item.lat, item.lng, presetAddress: item.address),
+                );
+              },
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
         Text(
-          'Tap the map to choose your doorstep.',
+          'Drag or tap the map to pin your exact doorstep.',
           style: GebetaText.body(size: 12.5, color: GebetaColors.mutedInk),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (_, constraints) {
             final width = constraints.maxWidth > 0 ? constraints.maxWidth : 320.0;
-            final view = tilesFor(_selected.lat, _selected.lng, _zoom, width, _mapHeight);
+            final view = tilesFor(
+              _selected.lat,
+              _selected.lng,
+              _zoom,
+              width,
+              _mapHeight,
+              layer: _layer,
+            );
             return GestureDetector(
               onTapUp: (details) {
                 final point = pointToCoordinate(
@@ -1422,6 +1528,24 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
                 );
                 _select(point.lat, point.lng);
               },
+              onPanUpdate: (details) {
+                final center = worldPoint(_selected.lat, _selected.lng, _zoom);
+                final next = pointToCoordinate(
+                  center.x - details.delta.dx,
+                  center.y - details.delta.dy,
+                  _zoom,
+                );
+                setState(() {
+                  _selected = DeliveryLocation(
+                    lat: next.lat,
+                    lng: next.lng,
+                    address: _selected.address,
+                  );
+                  _latCtrl.text = next.lat.toStringAsFixed(5);
+                  _lngCtrl.text = next.lng.toStringAsFixed(5);
+                });
+              },
+              onPanEnd: (_) => _select(_selected.lat, _selected.lng),
               child: Container(
                 height: _mapHeight,
                 decoration: BoxDecoration(
@@ -1444,6 +1568,7 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
                         child: Image.network(
                           tile.url,
                           fit: BoxFit.fill,
+                          headers: const {'User-Agent': 'GebetaMarketplaceFlutter/1.0'},
                           errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
@@ -1455,20 +1580,55 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
                       ),
                     ),
                     Positioned(
+                      left: 8,
+                      top: 8,
+                      child: InkWell(
+                        onTap: () => setState(
+                          () => _layer = _layer == 'street' ? 'satellite' : 'street',
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.94),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: GebetaColors.line),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(LucideIcons.layers, size: 13, color: GebetaColors.ink),
+                              const SizedBox(width: 4),
+                              Text(
+                                _layer == 'street' ? 'Satellite' : 'Map',
+                                style: GebetaText.body(size: 11, weight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
                       right: 8,
                       top: 8,
                       child: Column(
                         children: [
                           _MapZoomBtn(
+                            icon: _locating ? LucideIcons.loader : LucideIcons.locateFixed,
+                            disabled: _locating,
+                            onTap: _detectHere,
+                          ),
+                          const SizedBox(height: 6),
+                          _MapZoomBtn(
                             icon: LucideIcons.plus,
-                            disabled: _zoom >= 18,
-                            onTap: () => setState(() => _zoom = (_zoom + 1).clamp(11, 18)),
+                            disabled: _zoom >= 19,
+                            onTap: () => setState(() => _zoom = (_zoom + 1).clamp(11, 19)),
                           ),
                           const SizedBox(height: 6),
                           _MapZoomBtn(
                             icon: LucideIcons.minus,
                             disabled: _zoom <= 11,
-                            onTap: () => setState(() => _zoom = (_zoom - 1).clamp(11, 18)),
+                            onTap: () => setState(() => _zoom = (_zoom - 1).clamp(11, 19)),
                           ),
                         ],
                       ),
@@ -1483,7 +1643,7 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
                           borderRadius: const BorderRadius.only(topRight: Radius.circular(8)),
                         ),
                         child: Text(
-                          '© OpenStreetMap contributors',
+                          '© Google Maps',
                           style: GebetaText.body(size: 9, color: GebetaColors.ink),
                         ),
                       ),
@@ -1509,7 +1669,7 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
                     style: GebetaText.body(size: 13, weight: FontWeight.w700),
                   ),
                   Text(
-                    '${_selected.lat.toStringAsFixed(5)}, ${_selected.lng.toStringAsFixed(5)} · OpenStreetMap',
+                    '${_selected.lat.toStringAsFixed(5)}, ${_selected.lng.toStringAsFixed(5)} · ${_layer == 'street' ? 'Google Maps' : 'Satellite Hybrid'}',
                     style: GebetaText.body(size: 11, color: GebetaColors.mutedInk),
                   ),
                 ],
@@ -1574,8 +1734,18 @@ class _LocationPickerBodyState extends State<_LocationPickerBody> {
               child: GebetaPrimaryButton(
                 label: 'Confirm Location',
                 arrow: false,
-                disabled: _busy || !_chosen,
-                onPressed: () => widget.onConfirm(_selected),
+                onPressed: () {
+                  final safeAddr = _selected.address.trim().isEmpty
+                      ? '${_selected.lat.toStringAsFixed(5)}, ${_selected.lng.toStringAsFixed(5)}'
+                      : _selected.address.trim();
+                  widget.onConfirm(
+                    DeliveryLocation(
+                      lat: _selected.lat,
+                      lng: _selected.lng,
+                      address: safeAddr,
+                    ),
+                  );
+                },
               ),
             ),
           ],

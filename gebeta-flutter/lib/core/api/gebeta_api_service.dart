@@ -239,7 +239,11 @@ class GebetaApiService {
     required String requestId,
     required String address,
     required String zone,
+    required String customerName,
+    required String customerPhone,
     required String paymentMethod,
+    String? paymentProvider,
+    Map<String, double>? location,
     required List<Map<String, dynamic>> items,
     String? promoCode,
   }) =>
@@ -250,7 +254,12 @@ class GebetaApiService {
           'requestId': requestId,
           'address': address.trim(),
           'zone': zone.trim(),
+          'customerName': customerName.trim(),
+          'customerPhone': customerPhone.trim(),
           'paymentMethod': paymentMethod,
+          if (paymentProvider != null && paymentProvider.trim().isNotEmpty)
+            'paymentProvider': paymentProvider.trim(),
+          'location': ?location,
           'items': items,
           if (promoCode != null && promoCode.trim().isNotEmpty) 'promoCode': promoCode.trim(),
         },
@@ -258,11 +267,16 @@ class GebetaApiService {
 
   // --- Payments & Refunds ---
 
+  Future<List<dynamic>> listPaymentAccounts() async {
+    final data = await client.get('/payments/accounts', auth: false);
+    return (data['accounts'] as List<dynamic>?) ?? const [];
+  }
+
   Future<Map<String, dynamic>> getPayment(String paymentId) =>
       client.get('/payments/${Uri.encodeComponent(paymentId)}');
 
   Future<Map<String, dynamic>> submitReceipt({
-    required String paymentId,
+    required String checkoutId,
     required String receiptBase64,
     required String mimeType,
     String? provider,
@@ -271,8 +285,8 @@ class GebetaApiService {
       client.post(
         '/payments/receipt',
         body: {
-          'paymentId': paymentId,
-          'receipt': receiptBase64,
+          'checkoutId': checkoutId,
+          'receiptBase64': receiptBase64,
           'mimeType': mimeType,
           if (provider != null && provider.trim().isNotEmpty) 'provider': provider.trim(),
           if (reference != null && reference.trim().isNotEmpty) 'reference': reference.trim(),
@@ -352,6 +366,22 @@ class GebetaApiService {
     final data = await client.get('/banners$query', auth: false);
     return (data['banners'] as List<dynamic>?) ?? const [];
   }
+
+  // --- Centralized Cloudinary Uploads ---
+
+  Future<Map<String, dynamic>> uploadFile({
+    required List<int> bytes,
+    required String filename,
+    required String ownerType,
+    String? ownerId,
+  }) =>
+      client.uploadMultipart(
+        url: client.rootApiUrl('/uploads'),
+        bytes: bytes,
+        filename: filename,
+        ownerType: ownerType,
+        ownerId: ownerId,
+      );
 
   // --- Support & Notifications ---
 

@@ -139,7 +139,6 @@ function OrderDetailBody({ order, data }: { order: Order; data: DashboardData })
             <div className="gd-bb-meta-row"><span>Payment status</span><Badge status={order.checkout?.paymentStatus ?? "PENDING"} /></div>
             <div className="gd-bb-meta-row"><span>Reference</span><strong>{paymentReference(order)}</strong></div>
             <div className="gd-bb-meta-row"><span>Assigned rider</span><strong>{rider?.name ?? "Awaiting Gebeta dispatch"}</strong></div>
-            <div className="gd-bb-meta-row"><span>Delivery zone</span><strong>{order.zone}</strong></div>
           </div>
           <p className="gd-bb-note" style={{ marginTop: 8 }}>
             Rider dispatch and delivery completion are managed by Gebeta delivery operations.

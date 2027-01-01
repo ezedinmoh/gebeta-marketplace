@@ -110,7 +110,7 @@ export function FinanceResource({
                 </strong>
                 <small>
                   {new Date(settlement.date).toLocaleDateString()}{" "}
-                  {settlement.demo && "· Demo data"}
+                  {settlement.demo && ""}
                 </small>
               </div>
               <b>{formatPrice(settlement.amount)}</b>
@@ -138,7 +138,7 @@ export function FinanceResource({
                 </strong>
                 <small>
                   {payment.method} · {new Date(payment.date).toLocaleDateString()}{" "}
-                  {payment.demo && "· Demo data"}
+                  {payment.demo && ""}
                 </small>
               </Link>
               <b>{formatPrice(payment.amount)}</b>
@@ -245,7 +245,7 @@ export function SupportResource({ data, match, matchesStatus }: ResourceViewProp
               <strong>{ticket.subject}</strong>
               <small>
                 {ticket.messages.length} messages · {ticket.priority} priority{" "}
-                {ticket.demo && "· Demo data"}
+                {ticket.demo && ""}
               </small>
             </div>
             <Badge status={ticket.status} />
@@ -324,7 +324,7 @@ export function ActivityResource({ data, match }: ResourceViewProps) {
             <div>
               <strong>{activity.title}</strong>
               <small>
-                {new Date(activity.date).toLocaleString()} {activity.demo && "· Demo data"}
+                {new Date(activity.date).toLocaleString()}
               </small>
             </div>
           </div>

@@ -96,6 +96,8 @@ void main() {
       requestId: 'req-order-1',
       address: 'Bole Medhanialem',
       zone: 'Bole',
+      customerName: 'Test Customer',
+      customerPhone: '+251911223344',
       paymentMethod: 'Chapa',
       items: [
         {'productId': 'p1', 'quantity': 2},
@@ -125,7 +127,7 @@ void main() {
     await api.cancelOrder(orderOrCheckoutId: 'co-1', reason: 'Changed mind');
     await api.getPayment('pay-1');
     await api.submitReceipt(
-      paymentId: 'pay-1',
+      checkoutId: 'co-1',
       receiptBase64: 'ZmFrZQ==',
       mimeType: 'image/png',
       provider: 'telebirr',

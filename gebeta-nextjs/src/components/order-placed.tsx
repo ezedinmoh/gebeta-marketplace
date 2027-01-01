@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Copy, ShoppingBag } from "lucide-react";
+import { ArrowRight, Check, Clock, Copy, ShoppingBag, XCircle } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { visibleOrders } from "@/services/checkout-service";
 import { getAppData } from "@/services/app-store";
@@ -54,15 +54,20 @@ export function OrderPlaced({ id }: { id: string }) {
   const firstName =
     order?.checkout?.name.trim().split(" ")[0] || account.name.trim().split(" ")[0] || "there";
   const provider = transferProviders.find((item) => item.id === order?.checkout?.provider);
-  const paymentStatus =
-    order?.checkout?.paymentStatus === "PAID"
-      ? "Payment verified"
-      : order?.checkout?.paymentStatus === "PENDING_VERIFICATION"
-        ? "Receipt sent · waiting for the store to verify"
-        : "Payment pending";
+  const rawPaymentStatus = order?.checkout?.paymentStatus ?? "PENDING";
+  const isPaid = rawPaymentStatus === "PAID";
+  const isRejected = rawPaymentStatus === "REJECTED";
+  const isAwaitingVerification = !isPaid && !isRejected;
+  const paymentStatus = isPaid
+    ? "Payment verified"
+    : isRejected
+      ? "Payment rejected · please contact support"
+      : rawPaymentStatus === "PENDING_VERIFICATION"
+        ? "Receipt received · awaiting admin verification"
+        : "Payment pending verification";
 
   useEffect(() => {
-    if (!order) return;
+    if (!order || !isPaid) return;
     const key = `gebeta.celebrate.${order.id}`;
     try {
       if (
@@ -99,7 +104,7 @@ export function OrderPlaced({ id }: { id: string }) {
         <header>
           {order && <StatusBadge order={order}/>}
           <GebetaLogo variant="white" linked />
-          <span>ORDER CONFIRMED</span>
+          <span>{isPaid ? "ORDER CONFIRMED" : isRejected ? "PAYMENT REJECTED" : "AWAITING VERIFICATION"}</span>
         </header>
         {query.isPending ? (
           <div className="order-placed-loading" role="status">
@@ -134,11 +139,24 @@ export function OrderPlaced({ id }: { id: string }) {
             )}
             <motion.div
               className="order-success-badge"
+              style={
+                isPaid
+                  ? undefined
+                  : isRejected
+                    ? { background: "#dc2626", borderColor: "#991b1b" }
+                    : { background: "#f59e0b", borderColor: "#b45309" }
+              }
               initial={{ scale: 0.35, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 240, damping: 17 }}
             >
-              <Check size={46} strokeWidth={2.6} />
+              {isPaid ? (
+                <Check size={46} strokeWidth={2.6} />
+              ) : isRejected ? (
+                <XCircle size={46} strokeWidth={2.4} />
+              ) : (
+                <Clock size={46} strokeWidth={2.4} />
+              )}
             </motion.div>
             <motion.div
               className="order-placed-title"
@@ -146,13 +164,31 @@ export function OrderPlaced({ id }: { id: string }) {
               animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
               transition={{ delay: 0.12, duration: 0.45 }}
             >
-              <span>THANK YOU FOR ORDERING LOCAL</span>
-              <h1>Order placed!</h1>
+              <span>
+                {isPaid
+                  ? "PAYMENT VERIFIED"
+                  : isRejected
+                    ? "VERIFICATION FAILED"
+                    : "PAYMENT RECEIPT RECEIVED"}
+              </span>
+              <h1>
+                {isPaid
+                  ? "Order confirmed!"
+                  : isRejected
+                    ? "Payment rejected"
+                    : isAwaitingVerification
+                      ? "Receipt received!"
+                      : "Order placed!"}
+              </h1>
               <p>
                 Thanks, {firstName}.{" "}
-                {group.length > 1
-                  ? `Your order from ${group.length} stores is in.`
-                  : `${storeNames[0]} has your order.`}
+                {isPaid
+                  ? group.length > 1
+                    ? `Your order from ${group.length} stores is confirmed.`
+                    : `${storeNames[0]} has your confirmed order.`
+                  : isRejected
+                    ? "Your payment receipt could not be verified. Please contact Gebeta support for assistance."
+                    : "We received your payment receipt. Our admin team will verify your transfer and notify you as soon as possible."}
               </p>
             </motion.div>
             <motion.section

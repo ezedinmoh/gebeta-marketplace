@@ -42,7 +42,6 @@ import {
 } from "@/services/checkout-service";
 import { transferProviders } from "@/services/checkout-config";
 import { detectCoordinates, reverseLocation } from "@/services/location-service";
-import { deliveryZones } from "@/lib/delivery";
 import { formatPrice } from "@/lib/catalog";
 
 const checkoutStages = ["Delivery & Payment", "Review"] as const;
@@ -184,7 +183,17 @@ export function CheckoutPage() {
     setBusy(true);
     setError("");
     try {
-      const orders = await submitCheckout(cart, draft, request.current);
+      let orders;
+      try {
+        orders = await submitCheckout(cart, draft, request.current);
+      } catch (firstErr) {
+        const msg = firstErr instanceof Error ? firstErr.message : "";
+        if (!/checkout details changed|payload_mismatch/i.test(msg)) throw firstErr;
+        // Stale idempotency key after cart/address edit — rotate and retry once cleanly.
+        completeCheckoutAttempt();
+        request.current = checkoutRequestId();
+        orders = await submitCheckout(cart, draft, request.current);
+      }
       const first = orders[0];
       if (!first) throw new Error("Your cart is empty.");
 
@@ -250,7 +259,9 @@ export function CheckoutPage() {
       {orderAction}
       <p className="journey-assist-note">
         <ShieldCheck size={16} />
-        Guest checkout is welcome. Review your details before confirming.
+        {account.user
+          ? `Signed in as ${account.name}. Review your details before confirming.`
+          : "Guest checkout is welcome. Review your details before confirming."}
       </p></aside>
   );
 
@@ -405,14 +416,7 @@ export function CheckoutPage() {
                           <X size={15} />
                         </button></div>
                     )}
-                    <details className="delivery-zone">
-                      <summary>Delivery zone · {draft.zone}</summary><label>
-                        Delivery zone
-                        <select value={draft.zone} onChange={(event) => patch({ zone: event.target.value })}>
-                          {deliveryZones.map((zone) => (
-                            <option key={zone.name}>{zone.name}</option>
-                          ))}
-                        </select></label><small>Coverage and delivery fees are estimates, not a confirmed service area.</small></details>{error && errorTarget === "delivery" && (
+                    {error && errorTarget === "delivery" && (
                       <p className="journey-error" role="alert">
                         {error}
                       </p>
@@ -499,7 +503,7 @@ export function CheckoutPage() {
                               {copied ? <Check size={18} /> : <Copy size={18} />}
                             </button></div><small>Account Holder</small><strong>{provider.holder}</strong><small>Amount to Pay</small><b>{formatPrice(totals?.total ?? 0)}</b></div><p className="transfer-instruction">
                           <ShieldCheck size={19} />
-                          <span>Payment account details are not configured for live transfers. Do not send money to the display-only numbers. Receipts are saved locally for review.</span></p><div className="receipt-area">
+                          <span>Transfer the exact order total to the selected Gebeta Marketplace account and upload your receipt. Your payment will be reviewed by our team before confirmation.</span></p><div className="receipt-area">
                           {draft.receipt ? (
                             <>
                               <ReceiptView receipt={draft.receipt} alt="Uploaded payment receipt" />

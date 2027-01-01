@@ -324,7 +324,6 @@ export function BusinessInfoTab({
               ["City", vendor.city ?? "Addis Ababa"],
               ["Sub-city / district", vendor.subCity || "—"],
               ["Street address", vendor.address ?? vendor.location],
-              ["Delivery zone", vendor.zone || "—"],
               ["Coordinates", vendor.coordinates ? `${vendor.coordinates.lat}, ${vendor.coordinates.lng}` : "Not set"],
             ]}
           />

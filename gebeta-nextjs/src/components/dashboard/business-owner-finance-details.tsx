@@ -116,7 +116,7 @@ export function OwnerFinancePayoutsTab({ metrics }: { metrics: FinanceMetrics })
             </table>
           </div>
         ) : <Empty text="No payout statements recorded yet." />}
-        <p className="gd-bb-note" style={{ marginTop: 8 }}>Owners cannot initiate or approve payouts. Gebeta Finance processes monthly settlements manually (demo).</p>
+        <p className="gd-bb-note" style={{ marginTop: 8 }}>Owners cannot initiate or approve payouts. Gebeta Finance processes monthly settlements manually.</p>
       </Panel>
 
       {selectedRun && (

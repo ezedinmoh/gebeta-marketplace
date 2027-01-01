@@ -28,7 +28,24 @@ class GebetaImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget child;
-    if (src != null && src!.startsWith('data:image/')) {
+    if (src != null && (src!.startsWith('https://') || src!.startsWith('http://'))) {
+      child = Image.network(
+        src!,
+        width: width,
+        height: height,
+        fit: fit == BoxFit.contain ? BoxFit.cover : fit,
+        semanticLabel: semanticLabel,
+        loadingBuilder: (context, img, progress) {
+          if (progress == null) return img;
+          return SizedBox(
+            width: width,
+            height: height,
+            child: const ColoredBox(color: Color(0xFFF3EFEA)),
+          );
+        },
+        errorBuilder: (_, _, _) => _fallback(),
+      );
+    } else if (src != null && src!.startsWith('data:image/')) {
       try {
         final comma = src!.indexOf(',');
         final Uint8List bytes = base64Decode(src!.substring(comma + 1));

@@ -223,7 +223,6 @@ export function OrderQuickViewDrawer({
           <DetailList
             items={[
               ["Assigned rider", rider?.name ?? "Unassigned"],
-              ["Delivery zone", order.zone],
               ["Estimated time", `${order.delivery_minutes} min`],
               ["Delivery status", <Status key="ds" value={deliveryStatus} domain="delivery" />],
             ]}

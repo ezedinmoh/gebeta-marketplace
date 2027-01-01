@@ -98,6 +98,7 @@ function extraProduct(base: Product, vendor: Vendor, index: number, variant: num
 }
 
 function buildOrders(now: Date, vendors: Vendor[], products: Product[], customers: Account[], riders: Rider[]): Order[] {
+  if (!vendors.length || !products.length || !customers.length || !riders.length) return [];
   return Array.from({ length: 1200 }, (_, index) => {
     const vendor = vendors[(index * 7) % vendors.length]!;
     const product = products.find((item) => item.vendorId === vendor.id) ?? products[index % products.length]!;
@@ -151,9 +152,14 @@ export function createSuperAdminState(
 ): SuperAdminState {
   const extraVendors = businessNames.map((_, index) => extraVendor(baseVendors[index % baseVendors.length]!, index));
   const vendors = [...baseVendors, ...extraVendors];
-  const extraProducts = extraVendors.flatMap((vendor, index) =>
-    [0, 1, 2].map((variant) => extraProduct(baseProducts[(index + variant) % baseProducts.length]!, vendor, index, variant)),
-  );
+  const extraProducts =
+    baseProducts.length > 0
+      ? extraVendors.flatMap((vendor, index) =>
+          [0, 1, 2].map((variant) =>
+            extraProduct(baseProducts[(index + variant) % baseProducts.length]!, vendor, index, variant),
+          ),
+        )
+      : [];
   const products = [...baseProducts, ...extraProducts];
   const customers = Array.from({ length: 297 }, (_, index) => demoAccount(index));
   const staff: Account[] = Array.from({ length: 8 }, (_, index) => ({

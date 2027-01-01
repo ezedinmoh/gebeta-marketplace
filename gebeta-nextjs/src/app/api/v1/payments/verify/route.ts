@@ -6,6 +6,7 @@ import { extractSessionToken, handleApiError, jsonError, jsonOk } from "@/server
 const verifySchema = z.object({
   paymentId: z.string().min(1),
   approve: z.boolean(),
+  reason: z.string().max(300).optional(),
 });
 
 export async function POST(request: Request) {
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
       actorId: user.id,
       actorRoles: user.roles,
       approve: body.approve,
+      reason: body.reason ?? null,
     });
     return jsonOk({ payment });
   } catch (error) {

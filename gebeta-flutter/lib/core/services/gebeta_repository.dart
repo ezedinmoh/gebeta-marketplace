@@ -188,16 +188,14 @@ class GebetaRepository {
       );
     }).toList();
 
-    if (products.isNotEmpty) {
-      updateAppData((data) {
-        if (businessId != null && businessId.isNotEmpty) {
-          data.products.removeWhere((item) => item.vendorId == businessId);
-        } else {
-          data.products.clear();
-        }
-        data.products.addAll(products);
-      });
-    }
+    updateAppData((data) {
+      if (businessId != null && businessId.isNotEmpty) {
+        data.products.removeWhere((item) => item.vendorId == businessId);
+      } else {
+        data.products.clear();
+      }
+      data.products.addAll(products);
+    });
     return products;
   }
 
@@ -227,12 +225,86 @@ class GebetaRepository {
   }) =>
       api.quoteCheckout(zone: zone, items: items, promoCode: promoCode);
 
+  /// Maps a `{ checkout, orders, payment }` API payload into local [Order]
+  /// records so OrderPlaced, Orders, and Tracking immediately show real Neon orders.
+  List<Order> cacheApiCheckout(Map<String, dynamic> apiResult) {
+    final checkout = apiResult['checkout'] as Map<String, dynamic>?;
+    final rawOrders = apiResult['orders'] as List? ??
+        (checkout?['orders'] as List?) ??
+        const [];
+    final payment = apiResult['payment'] as Map<String, dynamic>?;
+    if (checkout == null || rawOrders.isEmpty) return const [];
+
+    final checkoutId = '${checkout['id'] ?? ''}';
+    final rawPaymentStatus =
+        '${payment?['status'] ?? checkout['paymentStatus'] ?? 'PENDING'}';
+    final customerName = '${checkout['customerName'] ?? ''}';
+    final customerPhone = '${checkout['customerPhone'] ?? ''}';
+    final provider = (payment?['provider'] ?? checkout['paymentProvider'])?.toString();
+
+    final mapped = <Order>[];
+    for (final raw in rawOrders) {
+      if (raw is! Map) continue;
+      final o = Map<String, dynamic>.from(raw);
+      final rawItems = o['items'] as List? ?? const [];
+      final items = rawItems.whereType<Map>().map((it) {
+        final m = Map<String, dynamic>.from(it);
+        return OrderItem(
+          productId: '${m['productId'] ?? ''}',
+          name: '${m['name'] ?? ''}',
+          size: ProductSizeX.fromCode(m['size']?.toString()),
+          quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+          unitPrice: (m['unitPrice'] as num?) ?? 0,
+        );
+      }).toList();
+      final createdAt =
+          '${o['createdAt'] ?? checkout['createdAt'] ?? DateTime.now().toIso8601String()}';
+
+      mapped.add(Order(
+        id: '${o['id'] ?? checkoutId}',
+        customerId: '${o['customerId'] ?? checkout['customerId'] ?? ''}',
+        shopId: '${o['businessId'] ?? ''}',
+        items: items,
+        status: '${o['status'] ?? 'placed'}',
+        address: '${o['address'] ?? checkout['address'] ?? ''}',
+        zone: '${o['zone'] ?? checkout['zone'] ?? 'Bole'}',
+        paymentMethod:
+            '${o['paymentMethod'] ?? checkout['paymentMethod'] ?? 'Direct Bank Transfer'}',
+        subtotal: (o['subtotal'] as num?) ?? 0,
+        deliveryFee: (o['deliveryFee'] as num?) ?? 0,
+        deliveryMinutes: (o['deliveryMinutes'] as num?)?.toInt() ?? 25,
+        requestId: checkoutId.isNotEmpty ? checkoutId : o['requestId']?.toString(),
+        createdAt: createdAt,
+        statusTimes: {'placed': createdAt},
+        checkout: OrderCheckoutInfo(
+          name: customerName,
+          phone: customerPhone,
+          provider: provider,
+          paymentStatus: rawPaymentStatus,
+        ),
+      ));
+    }
+
+    if (mapped.isNotEmpty) {
+      updateAppData((data) {
+        final ids = mapped.map((e) => e.id).toSet();
+        data.orders.removeWhere((e) => ids.contains(e.id));
+        data.orders.insertAll(0, mapped);
+      });
+    }
+    return mapped;
+  }
+
   /// Places an idempotent order via `POST /api/v1/orders`.
   Future<Map<String, dynamic>> placeOrderWithApi({
     required String requestId,
     required String address,
     required String zone,
+    required String customerName,
+    required String customerPhone,
     required String paymentMethod,
+    String? paymentProvider,
+    Map<String, double>? location,
     required List<Map<String, dynamic>> items,
     String? promoCode,
   }) =>
@@ -240,7 +312,11 @@ class GebetaRepository {
         requestId: requestId,
         address: address,
         zone: zone,
+        customerName: customerName,
+        customerPhone: customerPhone,
         paymentMethod: paymentMethod,
+        paymentProvider: paymentProvider,
+        location: location,
         items: items,
         promoCode: promoCode,
       );
@@ -264,16 +340,19 @@ class GebetaRepository {
   Future<Map<String, dynamic>> trackOrderFromApi(String code) =>
       api.trackOrder(code);
 
+  /// Lists active receiving payment accounts configured by Gebeta Admins.
+  Future<List<dynamic>> listPaymentAccountsFromApi() => api.listPaymentAccounts();
+
   /// Submits a payment receipt via `POST /api/v1/payments/receipt`.
   Future<Map<String, dynamic>> submitReceiptWithApi({
-    required String paymentId,
+    required String checkoutId,
     required String receiptBase64,
     required String mimeType,
     String? provider,
     String? reference,
   }) =>
       api.submitReceipt(
-        paymentId: paymentId,
+        checkoutId: checkoutId,
         receiptBase64: receiptBase64,
         mimeType: mimeType,
         provider: provider,
@@ -299,7 +378,7 @@ class GebetaRepository {
       version: 2,
       accounts: demoAccounts(),
       vendors: seedVendors.toList(),
-      products: seedProducts.toList(),
+      products: [],
       orders: demoOrders(),
       riders: demoRiders(),
       shoppingByUser: {},
@@ -307,10 +386,21 @@ class GebetaRepository {
     );
   }
 
+  static final Set<String> _legacySeedProductIds =
+      seedProducts.map((p) => p.id).toSet();
+
+  bool isLegacySeedProductId(String id) => _legacySeedProductIds.contains(id);
+
   AppData getAppData() {
     final stored = AppStorage.instance.readJson(AppConfig.storageDataKey);
     if (stored is Map && stored['version'] == 2 && stored['accounts'] is List) {
-      return AppData.fromJson(Map<String, dynamic>.from(stored));
+      final parsed = AppData.fromJson(Map<String, dynamic>.from(stored));
+      final before = parsed.products.length;
+      parsed.products.removeWhere((p) => _legacySeedProductIds.contains(p.id));
+      if (parsed.products.length != before) {
+        saveAppData(parsed);
+      }
+      return parsed;
     }
     final seed = createSeedData();
     saveAppData(seed);
@@ -684,12 +774,13 @@ class GebetaRepository {
   DeliveryQuote quoteCheckout(List<CartItem> cart, String zone, [String promo = '']) {
     final data = getAppData();
     final mapped = cart.map((item) {
-      final product = data.products.cast<Product?>().firstWhere(
-            (p) => p!.id == item.product.id && p.available,
+      final localProduct = data.products.cast<Product?>().firstWhere(
+            (p) => p!.id == item.product.id,
             orElse: () => null,
           );
-      if (product == null) {
-        throw Exception('A product is no longer available. Remove it from your cart.');
+      final product = localProduct ?? item.product;
+      if (!product.available) {
+        throw Exception('${product.name} is currently unavailable. Remove it from your cart.');
       }
       return item.copyWith(product: product, unitPrice: product.unitPriceFor(item.size));
     }).toList();
@@ -1074,12 +1165,20 @@ class GebetaRepository {
     return app;
   }
 
-  // --- Reverse geocoding via OpenStreetMap Nominatim ---
+  // --- Reverse geocoding, search & live location detection ---
   Future<DeliveryLocation> reverseLocation(double lat, double lng) async {
     final uri = Uri.parse(
       'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&zoom=17',
     );
-    final response = await http.get(uri, headers: {'Accept': 'application/json'});
+    final response = await http
+        .get(
+          uri,
+          headers: const {
+            'Accept': 'application/json',
+            'User-Agent': 'GebetaMarketplaceFlutter/1.0',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
     if (response.statusCode != 200) {
       throw Exception(
         'Address lookup is unavailable. Coordinates can still be confirmed; enter a delivery landmark.',
@@ -1093,5 +1192,71 @@ class GebetaRepository {
         ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
         : (addr.length > 500 ? addr.substring(0, 500) : addr);
     return DeliveryLocation(lat: lat, lng: lng, address: clean);
+  }
+
+  Future<List<DeliveryLocation>> searchLocations(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) return const [];
+    final uri = Uri.parse(
+      'https://nominatim.openstreetmap.org/search?format=jsonv2&q=${Uri.encodeQueryComponent(trimmed)}&countrycodes=et&limit=6',
+    );
+    final response = await http
+        .get(
+          uri,
+          headers: const {
+            'Accept': 'application/json',
+            'User-Agent': 'GebetaMarketplaceFlutter/1.0',
+          },
+        )
+        .timeout(const Duration(seconds: 6));
+    if (response.statusCode != 200) return const [];
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) return const [];
+    final results = <DeliveryLocation>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final lat = double.tryParse('${item['lat']}');
+      final lng = double.tryParse('${item['lon']}');
+      final name = '${item['display_name'] ?? ''}'.trim();
+      if (lat != null && lng != null && name.isNotEmpty) {
+        results.add(DeliveryLocation(lat: lat, lng: lng, address: name));
+      }
+    }
+    return results;
+  }
+
+  /// Detects approximate live coordinates across Linux, Web, and mobile,
+  /// then reverse-geocodes via OpenStreetMap Nominatim.
+  Future<DeliveryLocation> detectLiveLocation() async {
+    final response = await http
+        .get(
+          Uri.parse('https://ipwho.is/'),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(const Duration(seconds: 6));
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      if (data is Map && data['success'] != false) {
+        final lat = (data['latitude'] as num?)?.toDouble();
+        final lng = (data['longitude'] as num?)?.toDouble();
+        if (lat != null && lng != null && lat.isFinite && lng.isFinite) {
+          final city = '${data['city'] ?? ''}'.trim();
+          final region = '${data['region'] ?? ''}'.trim();
+          try {
+            return await reverseLocation(lat, lng);
+          } catch (_) {
+            final label = [city, region].where((s) => s.isNotEmpty).join(', ');
+            return DeliveryLocation(
+              lat: lat,
+              lng: lng,
+              address: label.isNotEmpty
+                  ? label
+                  : '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}',
+            );
+          }
+        }
+      }
+    }
+    throw Exception('Could not detect your location automatically. Tap or drag the map to drop a pin.');
   }
 }

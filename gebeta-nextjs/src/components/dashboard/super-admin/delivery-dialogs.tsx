@@ -369,7 +369,7 @@ export function ReportDeliveryIssueModal({
         <FormField
           label="Evidence attachment (optional)"
           htmlFor={fileId}
-          hint="Demo records filename metadata only."
+          hint="Records receipt filename metadata."
         >
           <input id={fileId} type="file" accept="image/jpeg,image/png,application/pdf" onChange={onFile} />
         </FormField>
@@ -423,7 +423,7 @@ export function CancelDeliveryModal({
   return (
     <ModalDialog
       title={`Cancel delivery · ${orderNumber(order.id)}`}
-      description="This cancels both the delivery and the linked order in the local demo workspace."
+      description="This cancels both the delivery and the linked order."
       dirty={Boolean(reason || explanation.trim())}
       pending={pending}
       onClose={onClose}

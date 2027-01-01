@@ -77,6 +77,29 @@ class _CartScreenState extends State<CartScreen> {
       );
   }
 
+  void _removeAll() {
+    final shopping = context.read<GebetaShoppingState>();
+    if (shopping.cart.isEmpty) return;
+    final previous = shopping.cart.toList();
+    final totalCount = shopping.cartCount;
+    HapticFeedback.selectionClick();
+    shopping.clearCart();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Removed $totalCount item${totalCount == 1 ? '' : 's'} from cart'),
+          duration: const Duration(seconds: 5),
+          backgroundColor: GebetaColors.plumDark,
+          action: SnackBarAction(
+            label: 'Undo',
+            textColor: GebetaColors.orange,
+            onPressed: () => shopping.replaceCart(previous),
+          ),
+        ),
+      );
+  }
+
   void _applyPromo(List<CartItem> effectiveCart) {
     final result = promoDetails(effectiveCart, _promoCtrl.text);
     setState(() => _promoMessage = result.message);
@@ -137,23 +160,38 @@ class _CartScreenState extends State<CartScreen> {
                         style: GebetaText.body(size: 13, color: GebetaColors.mutedInk),
                       ),
                       const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () {
-                            catalog.clearMenuFilters();
-                            context.go('/menu');
-                          },
-                          icon: const Icon(LucideIcons.arrowRight, size: 16, color: GebetaColors.plum),
-                          label: Text(
-                            'Keep exploring',
-                            style: GebetaText.body(
-                              size: 12,
-                              weight: FontWeight.w700,
-                              color: GebetaColors.plum,
+                      Row(
+                        children: [
+                          TextButton.icon(
+                            onPressed: () {
+                              catalog.clearMenuFilters();
+                              context.go('/menu');
+                            },
+                            icon: const Icon(LucideIcons.arrowRight, size: 16, color: GebetaColors.plum),
+                            label: Text(
+                              'Keep exploring',
+                              style: GebetaText.body(
+                                size: 12,
+                                weight: FontWeight.w700,
+                                color: GebetaColors.plum,
+                              ),
                             ),
                           ),
-                        ),
+                          const Spacer(),
+                          if (cart.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: _removeAll,
+                              icon: const Icon(LucideIcons.trash2, size: 15, color: Color(0xFFB42318)),
+                              label: Text(
+                                'Remove all',
+                                style: GebetaText.body(
+                                  size: 12,
+                                  weight: FontWeight.w700,
+                                  color: const Color(0xFFB42318),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       if (pricingError.isNotEmpty) ...[
                         GebetaErrorNote(pricingError),
