@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/safe-image";
 import { formatPrice } from "@/lib/catalog";
-import { formatOrderDate, orderNumber } from "@/lib/order-status";
+import { displayOrderNumber, formatOrderDate } from "@/lib/order-status";
 import {
   canAssignRider,
   canCancelOrder,
@@ -67,7 +67,7 @@ export function OrderQuickViewDrawer({
 
   return (
     <DetailDrawer
-      title={orderNumber(order.id)}
+      title={displayOrderNumber(order)}
       eyebrow="ORDER QUICK VIEW"
       onClose={onClose}
       footer={
@@ -98,7 +98,7 @@ export function OrderQuickViewDrawer({
           <div className="gd-sa-spacer-sm">
             <DetailList
               items={[
-                ["Order number", orderNumber(order.id)],
+                ["Order number", displayOrderNumber(order)],
                 ["Placed", formatOrderDate(order.created_at)],
                 ["Source", orderSourceLabel(order)],
                 ["Payment ref", paymentReference(order)],

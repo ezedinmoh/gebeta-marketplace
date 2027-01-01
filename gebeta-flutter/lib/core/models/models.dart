@@ -773,6 +773,7 @@ class Order {
   final int deliveryMinutes;
   final String? riderId;
   final String? requestId;
+  final String? parentCode;
   final String? requestPayload;
   final String createdAt;
   final Map<String, String> statusTimes;
@@ -792,6 +793,7 @@ class Order {
     required this.deliveryMinutes,
     this.riderId,
     this.requestId,
+    this.parentCode,
     this.requestPayload,
     required this.createdAt,
     this.statusTimes = const {},
@@ -821,6 +823,7 @@ class Order {
       deliveryMinutes: deliveryMinutes,
       riderId: clearRider ? null : (riderId ?? this.riderId),
       requestId: requestId,
+      parentCode: parentCode,
       requestPayload: requestPayload,
       createdAt: createdAt,
       statusTimes: statusTimes ?? this.statusTimes,
@@ -842,6 +845,7 @@ class Order {
         'delivery_minutes': deliveryMinutes,
         'rider_id': riderId,
         if (requestId != null) 'request_id': requestId,
+        if (parentCode != null) 'parent_code': parentCode,
         if (requestPayload != null) 'request_payload': requestPayload,
         'created_at': createdAt,
         'status_times': statusTimes,
@@ -865,6 +869,7 @@ class Order {
         deliveryMinutes: (json['delivery_minutes'] as num?)?.toInt() ?? 20,
         riderId: json['rider_id'] as String?,
         requestId: json['request_id'] as String?,
+        parentCode: json['parent_code'] as String?,
         requestPayload: json['request_payload'] as String?,
         createdAt: (json['created_at'] as String?) ?? DateTime.now().toIso8601String(),
         statusTimes: json['status_times'] is Map

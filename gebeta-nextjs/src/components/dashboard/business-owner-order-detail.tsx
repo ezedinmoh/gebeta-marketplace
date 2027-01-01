@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "@/lib/navigation";
 import { ArrowLeft, Printer, X } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import { collectOwnerBranches, resolveOrderBranchId } from "@/services/dashboard/business-dashboard-metrics";
 import {
   BUSINESS_REJECTION_REASONS,
@@ -124,7 +124,7 @@ function OrderDetailBody({ order, data }: { order: Order; data: DashboardData })
       <div className="gd-bb-grid-2">
         <Panel title="Overview & customer">
           <div className="gd-bb-meta-list">
-            <div className="gd-bb-meta-row"><span>Order ID</span><strong>{orderNumber(order.id)}</strong></div>
+            <div className="gd-bb-meta-row"><span>Order ID</span><strong>{displayOrderNumber(order)}</strong></div>
             <div className="gd-bb-meta-row"><span>Branch</span><strong>{branchName}</strong></div>
             <div className="gd-bb-meta-row"><span>Date</span><strong>{new Date(order.created_at).toLocaleString()}</strong></div>
             <div className="gd-bb-meta-row"><span>Customer</span><strong>{order.demo ? "Demo Customer" : (order.checkout?.name ?? "Guest customer")}</strong></div>
@@ -248,10 +248,10 @@ function OrderDetailBody({ order, data }: { order: Order; data: DashboardData })
 
 export function BusinessOwnerOrderDetailDrawer({ order, data, onClose }: { order: Order; data: DashboardData; onClose: () => void }) {
   return (
-    <div className="gd-bb-modal-backdrop" role="dialog" aria-modal="true" aria-label={`${orderNumber(order.id)} details`}>
+    <div className="gd-bb-modal-backdrop" role="dialog" aria-modal="true" aria-label={`${displayOrderNumber(order)} details`}>
       <div className="gd-bb-drawer">
         <div className="gd-bb-drawer-head">
-          <h2>{orderNumber(order.id)}</h2>
+          <h2>{displayOrderNumber(order)}</h2>
           <button type="button" className="gd-secondary" onClick={onClose} aria-label="Close order details"><X size={16} aria-hidden="true" /></button>
         </div>
         <div className="gd-bb-drawer-body"><OrderDetailBody order={order} data={data} /></div>
@@ -264,7 +264,7 @@ export function BusinessOwnerOrderDetailPage({ order, data }: { order: Order; da
   return (
     <div className="gd-bo-ord-stack">
       <Link className="gd-back-link" to="/dashboard/orders"><ArrowLeft size={16} aria-hidden="true" /> Back to Orders</Link>
-      <h1>{orderNumber(order.id)}</h1>
+      <h1>{displayOrderNumber(order)}</h1>
       <OrderDetailBody order={order} data={data} />
     </div>
   );

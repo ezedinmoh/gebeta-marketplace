@@ -236,6 +236,7 @@ class GebetaRepository {
     if (checkout == null || rawOrders.isEmpty) return const [];
 
     final checkoutId = '${checkout['id'] ?? ''}';
+    final parentCode = '${checkout['parentCode'] ?? ''}'.trim();
     final rawPaymentStatus =
         '${payment?['status'] ?? checkout['paymentStatus'] ?? 'PENDING'}';
     final customerName = '${checkout['customerName'] ?? ''}';
@@ -274,6 +275,7 @@ class GebetaRepository {
         deliveryFee: (o['deliveryFee'] as num?) ?? 0,
         deliveryMinutes: (o['deliveryMinutes'] as num?)?.toInt() ?? 25,
         requestId: checkoutId.isNotEmpty ? checkoutId : o['requestId']?.toString(),
+        parentCode: parentCode.isNotEmpty ? parentCode : null,
         createdAt: createdAt,
         statusTimes: {'placed': createdAt},
         checkout: OrderCheckoutInfo(

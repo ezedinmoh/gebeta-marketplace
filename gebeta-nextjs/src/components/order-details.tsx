@@ -27,6 +27,7 @@ import { reorderItems } from "@/lib/profile";
 import { unitPrice, type CartItem } from "@/lib/juices";
 import {
   formatOrderDate,
+  displayOrderNumber,
   orderNumber,
   statusBadge,
   trackingStage,
@@ -74,8 +75,8 @@ export function OrderDetails({ id }: { id: string }) {
   }
 
   async function share(current: Order) {
-    const text = `Gebeta order ${orderNumber(current.id)}`;
-    const url = `${window.location.origin}/track?id=${encodeURIComponent(orderNumber(current.id).slice(1))}`;
+    const text = `Gebeta order ${displayOrderNumber(current)}`;
+    const url = `${window.location.origin}/track?id=${encodeURIComponent(displayOrderNumber(current).slice(1))}`;
     try {
       if (navigator.share) await navigator.share({ title: text, text, url });
       else {
@@ -160,7 +161,7 @@ export function OrderDetails({ id }: { id: string }) {
           </section>
 
           <section className="ot-card ot-order-id">
-            <strong>Order {orderNumber(order.id)}</strong>
+            <strong>Order {displayOrderNumber(order)}</strong>
             <small>{formatOrderDate(order.created_at)}</small>
           </section>
 

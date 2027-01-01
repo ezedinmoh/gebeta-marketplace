@@ -277,7 +277,9 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          related.length > 1 ? storeNames[i].toUpperCase() : 'YOUR ORDER NUMBER',
+                                          related.length > 1
+                                              ? '${storeNames[i].toUpperCase()} · UNIFIED ORDER'
+                                              : 'YOUR ORDER NUMBER',
                                           style: GebetaText.body(
                                             size: 9,
                                             weight: FontWeight.w800,
@@ -286,7 +288,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                                           ),
                                         ),
                                         SelectableText(
-                                          'Order ${orderNumber(related[i].id)}',
+                                          'Order ${displayOrderNumber(related[i])}',
                                           style: GebetaText.body(
                                             size: 17,
                                             weight: FontWeight.w700,
@@ -298,7 +300,7 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
                                   ),
                                   OutlinedButton.icon(
                                     onPressed: () async {
-                                      await Clipboard.setData(ClipboardData(text: orderNumber(related[i].id)));
+                                      await Clipboard.setData(ClipboardData(text: displayOrderNumber(related[i])));
                                       if (mounted) {
                                         setState(() => _copied = true);
                                         Timer(const Duration(seconds: 2), () {

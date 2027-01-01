@@ -5,6 +5,17 @@ export function orderNumber(id: string) {
   return `#GBT${/^\d{11}$/.test(id) ? id : id.slice(-10).toUpperCase()}`;
 }
 
+/**
+ * Authoritative unified order number for customer, seller, admin, and rider views.
+ * Always prefers the parent Checkout `parent_code` so every screen matches
+ * notifications, `/track`, and `PAY-<parentCode>`.
+ */
+export function displayOrderNumber(order: Pick<Order, "id" | "parent_code">) {
+  const code = order.parent_code?.trim();
+  if (code) return code.toUpperCase().startsWith("#GBT") ? code.toUpperCase() : `#GBT${code.toUpperCase()}`;
+  return orderNumber(order.id);
+}
+
 /** Reduces whatever a customer typed to the comparable part of an order number. */
 export function normalizeOrderCode(input: string) {
   const code = input.toUpperCase().replace(/[^A-Z0-9-]/g, "");

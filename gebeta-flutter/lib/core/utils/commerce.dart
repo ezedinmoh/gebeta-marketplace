@@ -340,6 +340,17 @@ String orderNumber(String id) {
   return '#GBT$suffix';
 }
 
+/// Authoritative unified order number matching the backend `Checkout.parentCode`,
+/// notifications, `/track`, and `PAY-<parentCode>`.
+String displayOrderNumber(Order order) {
+  final code = order.parentCode?.trim();
+  if (code != null && code.isNotEmpty) {
+    final upper = code.toUpperCase();
+    return upper.startsWith('#GBT') ? upper : '#GBT$upper';
+  }
+  return orderNumber(order.id);
+}
+
 String normalizeOrderCode(String input) {
   final code = input.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9-]'), '');
   return code.startsWith('GBT') ? code.substring(3) : code;

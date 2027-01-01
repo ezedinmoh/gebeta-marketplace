@@ -37,6 +37,7 @@ import {
   historyFilters,
   matchesHistoryFilter,
   minutesRemaining,
+  displayOrderNumber,
   orderNumber,
   statusBadge,
   stepTime,
@@ -314,10 +315,10 @@ export function OrderHistory({ filter }: { filter: HistoryFilter }) {
             const image = products.find((product) => product.id === first?.productId)?.image;
             return (
               <li key={order.id}>
-                <Link to="/orders/$id" params={{ id: order.id }} aria-label={`Order ${orderNumber(order.id)}, ${statusBadge(order).label}`}>
+                <Link to="/orders/$id" params={{ id: order.id }} aria-label={`Order ${displayOrderNumber(order)}, ${statusBadge(order).label}`}>
                   <SafeImage src={image} alt="" width={84} height={84} loading="lazy" />
                   <div>
-                    <strong>{orderNumber(order.id)}</strong>
+                    <strong>{displayOrderNumber(order)}</strong>
                     <small>{formatOrderDate(order.created_at)}</small>
                     <StatusBadge order={order} />
                     <b>{formatPrice(order.subtotal + order.delivery_fee)}</b>
@@ -677,7 +678,7 @@ export function LiveTracking({ id }: { id: string }) {
         <section className="ot-card ot-support" aria-label="Order support">
           <strong>Need help with this order?</strong>
           <p>
-            Quote order {orderNumber(order.id)} when you contact {storeName} or Gebeta support.
+            Quote order {displayOrderNumber(order)} when you contact {storeName} or Gebeta support.
           </p>
         </section>
       )}

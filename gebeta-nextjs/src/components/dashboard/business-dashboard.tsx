@@ -29,7 +29,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 import type { DashboardData } from "@/services/dashboard/repository";
 import {
   computeBusinessDashboardMetrics,
@@ -347,7 +347,7 @@ export function BusinessOwnerDashboard({ data }: { data: DashboardData }) {
               <tbody>
                 {metrics.recentOrders.map(({ order, branchName }) => (
                   <tr key={order.id}>
-                    <td><strong>{orderNumber(order.id)}</strong></td>
+                    <td><strong>{displayOrderNumber(order)}</strong></td>
                     <td>{order.demo ? "Demo Customer" : (order.checkout?.name ?? "Guest customer")}</td>
                     <td>{branchName}</td>
                     <td className="num">{formatPrice(order.subtotal)}</td>

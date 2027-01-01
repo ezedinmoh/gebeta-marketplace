@@ -220,7 +220,7 @@ class ProfileOrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      orderNumber(order.id),
+                      displayOrderNumber(order),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GebetaText.body(size: 14, weight: FontWeight.w700),

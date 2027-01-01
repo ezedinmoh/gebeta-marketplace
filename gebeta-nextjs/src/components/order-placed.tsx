@@ -13,9 +13,9 @@ import { GebetaLogo } from "./gebeta-logo";
 import { MarketplaceShell } from "./marketplace";
 import { SafeImage } from "./safe-image";
 import { useOrderUpdates, StatusBadge } from "./order-tracking";
-import { orderNumber } from "@/lib/order-status";
+import { displayOrderNumber } from "@/lib/order-status";
 
-export { orderNumber } from "@/lib/order-status";
+export { orderNumber, displayOrderNumber } from "@/lib/order-status";
 
 function confettiStyle(index: number): CSSProperties & Record<`--${string}`, string> {
   return { "--confetti-x": `${Math.cos(index * 2.4) * (90 + (index % 7) * 28)}px`, "--confetti-y": `${Math.sin(index * 2.4) * (80 + (index % 5) * 25)}px`, "--confetti-r": `${index * 47}deg`, "--confetti-delay": `${(index % 8) * 0.025}s` };
@@ -197,25 +197,29 @@ export function OrderPlaced({ id }: { id: string }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.24 }}
             >
-              {group.map((item, index) => (
+              <div className="order-id-row">
+                <div>
+                  <small>{group.length > 1 ? `UNIFIED ORDER · ${group.length} STORES` : "YOUR ORDER NUMBER"}</small>
+                  <strong>Order {displayOrderNumber(order)}</strong>
+                </div>
+                <button
+                  aria-label={`Copy order ${displayOrderNumber(order)}`}
+                  onClick={() => void copyOrder(displayOrderNumber(order))}
+                >
+                  <Copy size={15} />
+                  Copy
+                </button>
+              </div>
+              {group.length > 1 && group.map((item, index) => (
                 <div className="order-id-row" key={item.id}>
                   <div>
-                    <small>{group.length > 1 ? storeNames[index] : "YOUR ORDER NUMBER"}</small>
-                    <strong>Order {orderNumber(item.id)}</strong>
+                    <small>{storeNames[index]}</small>
+                    <strong>Shipment {index + 1} of {group.length}</strong>
                   </div>
-                  <button
-                    aria-label={`Copy order ${orderNumber(item.id)}`}
-                    onClick={() => void copyOrder(orderNumber(item.id))}
-                  >
-                    <Copy size={15} />
-                    Copy
-                  </button>
-                  {group.length > 1 && (
-                    <Link to="/orders/$id/live" params={{ id: item.id }}>
-                      Track
-                      <ArrowRight size={13} />
-                    </Link>
-                  )}
+                  <Link to="/orders/$id/live" params={{ id: item.id }}>
+                    Track
+                    <ArrowRight size={13} />
+                  </Link>
                 </div>
               ))}
               {copied && (

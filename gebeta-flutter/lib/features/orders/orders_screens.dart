@@ -232,7 +232,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         icon: LucideIcons.share2,
         label: 'Share order',
         onPressed: () {
-          final numStr = orderNumber(order.id);
+          final numStr = displayOrderNumber(order);
           SharePlus.instance.share(
             ShareParams(
               text: 'Gebeta order $numStr. Track it in the Gebeta app under “Track order” with ID $numStr.',
@@ -277,7 +277,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
         GebetaJourneyCard(
           children: [
             SelectableText(
-              'Order ${orderNumber(order.id)}',
+              'Order ${displayOrderNumber(order)}',
               style: GebetaText.body(size: 16, weight: FontWeight.w700),
             ),
             Text(
@@ -784,7 +784,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
             children: [
               Text('Need help with this order?', style: GebetaText.body(size: 14.5, weight: FontWeight.w700)),
               Text(
-                'Quote order ${orderNumber(order.id)} when you contact $storeName or Gebeta support.',
+                'Quote order ${displayOrderNumber(order)} when you contact $storeName or Gebeta support.',
                 style: GebetaText.body(size: 13, color: GebetaColors.mutedInk),
               ),
               if (order.checkout != null)
