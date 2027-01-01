@@ -3,7 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'gebeta_tokens.dart';
 
-/// Typography helpers matching DM Sans (body) and Manrope (display) from Expo.
+/// Typography helpers matching Liyu Cafe: Outfit (display/headings), DM Sans (body),
+/// and Noto Sans Ethiopic fallback for Amharic labels.
 class GebetaText {
   static TextStyle body({
     double size = 14,
@@ -22,23 +23,23 @@ class GebetaText {
       letterSpacing: letterSpacing,
       decoration: decoration,
       fontFeatures: fontFeatures,
-    );
+    ).copyWith(fontFamilyFallback: const ['Noto Sans Ethiopic']);
   }
 
   static TextStyle display({
     double size = 28,
-    FontWeight weight = FontWeight.w800,
+    FontWeight weight = FontWeight.w700,
     Color color = GebetaColors.ink,
-    double? height,
-    double? letterSpacing,
+    double? height = 1.15,
+    double? letterSpacing = -0.4,
   }) {
-    return GoogleFonts.manrope(
+    return GoogleFonts.outfit(
       fontSize: size,
       fontWeight: weight,
       color: color,
       height: height,
       letterSpacing: letterSpacing,
-    );
+    ).copyWith(fontFamilyFallback: const ['Noto Sans Ethiopic']);
   }
 }
 
