@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
+import { gebetaApi } from "@/lib/gebeta-api";
 import type { DashboardData } from "@/services/dashboard/repository";
 import {
   computeSimulatedDistanceKm,
@@ -75,6 +76,36 @@ export function RiderDeliveriesPage({ data }: { data: DashboardData }) {
     () => data.orders.filter((o) => ["accepted", "ready", "picked_up"].includes(o.status) && o.deliveryStatus !== "failed"),
     [data.orders],
   );
+  const lastPingAtRef = useRef(0);
+  useEffect(() => {
+    if (!gpsEnabled || activeList.length === 0) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const now = Date.now();
+        if (now - lastPingAtRef.current < 10_000) return;
+        lastPingAtRef.current = now;
+        const payload = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+          heading: pos.coords.heading != null && Number.isFinite(pos.coords.heading) ? pos.coords.heading : null,
+          speed: pos.coords.speed != null && Number.isFinite(pos.coords.speed) ? pos.coords.speed : null,
+          recordedAt: new Date(pos.timestamp || now).toISOString(),
+        };
+        for (const order of activeList) {
+          void gebetaApi.deliveries.sendLocation({ orderId: order.id, ...payload }).catch(() => {
+            // Silently ignore transient GPS ping errors while continuing to watch.
+          });
+        }
+      },
+      () => {
+        toast.error("Location permission is required to share your live GPS with customers.");
+      },
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [gpsEnabled, activeList]);
   const completedList = useMemo(() => data.orders.filter((o) => o.status === "delivered"), [data.orders]);
   const failedList = useMemo(
     () => data.orders.filter((o) => o.deliveryStatus === "failed" || Boolean(o.issue)),

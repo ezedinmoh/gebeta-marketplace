@@ -62,6 +62,9 @@ export async function assignRiderToOrder(input: {
   orderId: string;
   riderId: string;
   actorRoles: readonly string[];
+  lat?: number | null;
+  lng?: number | null;
+  accuracy?: number | null;
 }) {
   const allowed =
     input.actorRoles.includes("super_admin") ||
@@ -125,6 +128,19 @@ export async function assignRiderToOrder(input: {
           note: `Delivery partner ${rider.name} assigned`,
         },
       });
+      if (isValidCoordinatePair(input.lat, input.lng)) {
+        await tx.deliveryLocationPing.create({
+          data: {
+            assignmentId: upserted.id,
+            orderId: targetOrderId,
+            riderId: rider.id,
+            lat: input.lat!,
+            lng: input.lng!,
+            accuracy: typeof input.accuracy === "number" && Number.isFinite(input.accuracy) ? input.accuracy : null,
+            recordedAt: new Date(),
+          },
+        });
+      }
     }
     const assignment = primaryAssignment!;
     return assignment;
@@ -537,6 +553,24 @@ export async function getCheckoutTrackingSnapshot(input: {
     })),
   );
 
+  const riderUserIds = Array.from(
+    new Set(
+      visibleOrders
+        .map((o) => o.deliveryAssignment?.rider.userId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const riderPhonesByUserId = new Map<string, string | null>();
+  if (riderUserIds.length > 0) {
+    const riderUsers = await prisma.user.findMany({
+      where: { id: { in: riderUserIds } },
+      select: { id: true, phone: true },
+    });
+    for (const u of riderUsers) {
+      riderPhonesByUserId.set(u.id, u.phone ?? null);
+    }
+  }
+
   const sellerOrders = visibleOrders.map((o) => {
     const a = o.deliveryAssignment;
     const deliveryAssignment: TrackedDeliveryAssignmentDTO | null = a
@@ -553,6 +587,7 @@ export async function getCheckoutTrackingSnapshot(input: {
           rider: {
             id: a.rider.id,
             name: a.rider.name,
+            phone: a.rider.userId ? (riderPhonesByUserId.get(a.rider.userId) ?? null) : null,
           },
           latestLocation: latestPingsByOrder.get(o.id) ?? null,
         }

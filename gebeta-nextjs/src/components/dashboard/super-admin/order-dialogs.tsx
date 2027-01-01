@@ -1,5 +1,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
-import { Bike } from "lucide-react";
+import { Bike, LocateFixed, MapPin } from "lucide-react";
+import { LiveDeliveryMap } from "@/components/tracking/live-delivery-map";
+import { TrackingMapDialog } from "@/components/tracking/tracking-map-dialog";
 import { formatPrice } from "@/lib/catalog";
 import { displayOrderNumber } from "@/lib/order-status";
 import {
@@ -157,7 +159,51 @@ export function AssignRiderModal({
   const [riderId, setRiderId] = useState(order.rider_id ?? "");
   const [reason, setReason] = useState("");
   const [localError, setLocalError] = useState("");
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "detecting" | "ok" | "error">("idle");
+  const [riderCoords, setRiderCoords] = useState<{ lat: number; lng: number; accuracy: number | null } | null>(null);
   const needReason = isReassign && order.status === "picked_up";
+  const selectedRider = riders.find((r) => r.id === riderId) ?? null;
+
+  function detectLiveGps() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatus("error");
+      return;
+    }
+    setGpsStatus("detecting");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setRiderCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+        });
+        setGpsStatus("ok");
+      },
+      () => setGpsStatus("error"),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
+    );
+  }
+
+  const destCoords = order.checkout?.location
+    ? { lat: order.checkout.location.lat, lng: order.checkout.location.lng, address: order.address }
+    : { lat: 9.0108, lng: 38.78, address: order.address };
+  const riderMarkers = riderCoords
+    ? [
+        {
+          assignmentId: `preview-${riderId || "rider"}`,
+          name: selectedRider?.name ?? "Assigned rider",
+          status: "assigned",
+          lat: riderCoords.lat,
+          lng: riderCoords.lng,
+          accuracy: riderCoords.accuracy,
+          heading: null,
+          freshness: "FRESH" as const,
+          ageSeconds: 0,
+          receivedAt: new Date().toISOString(),
+        },
+      ]
+    : [];
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,7 +264,7 @@ export function AssignRiderModal({
                 <div>
                   <strong>{rider.name}</strong>
                   <small>
-                    {rider.zone ?? "Unassigned"} · {load} active {load === 1 ? "order" : "orders"}
+                    {rider.zone ?? "Addis Ababa"} · {load} active {load === 1 ? "order" : "orders"}
                   </small>
                 </div>
                 <Status value={rider.online ? "online" : "offline"} domain="delivery" />
@@ -229,6 +275,50 @@ export function AssignRiderModal({
             <InlineNotice tone="warning">No active riders are currently available.</InlineNotice>
           )}
         </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 12.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <MapPin size={14} aria-hidden="true" />
+              Delivery route &amp; starting rider GPS
+            </span>
+            <button
+              type="button"
+              className="gd-secondary"
+              style={{ fontSize: 12, padding: "5px 10px" }}
+              onClick={detectLiveGps}
+              disabled={gpsStatus === "detecting"}
+            >
+              <LocateFixed size={13} aria-hidden="true" />
+              {gpsStatus === "detecting"
+                ? "Detecting…"
+                : gpsStatus === "ok"
+                  ? "GPS captured"
+                  : "Detect live GPS"}
+            </button>
+          </div>
+          {gpsStatus === "error" && (
+            <small style={{ color: "#b91c1c" }}>
+              Could not read browser GPS. Rider can still share live GPS from their dashboard.
+            </small>
+          )}
+          <div style={{ borderRadius: 12, overflow: "hidden", border: "1px solid var(--gd-line, #e8e0ea)" }}>
+            <LiveDeliveryMap
+              destination={destCoords}
+              riders={riderMarkers}
+              height="210px"
+              showExpand
+              onExpand={() => setMapExpanded(true)}
+            />
+          </div>
+        </div>
+        <TrackingMapDialog
+          open={mapExpanded}
+          onOpenChange={(open) => setMapExpanded(open)}
+          title={`Delivery map · ${displayOrderNumber(order)}`}
+          subtitle={selectedRider ? `${selectedRider.name} · ${order.address}` : order.address}
+          destination={destCoords}
+          riders={riderMarkers}
+        />
         {(isReassign || order.status === "picked_up") && (
           <FormField
             label="Assignment reason"

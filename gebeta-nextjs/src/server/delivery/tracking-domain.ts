@@ -396,6 +396,7 @@ export interface TrackedDeliveryAssignmentDTO {
   rider: {
     id: string;
     name: string;
+    phone?: string | null;
   };
   latestLocation: TrackedLocationDTO | null;
 }

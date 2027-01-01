@@ -567,8 +567,28 @@ export const gebetaApi = {
   },
   deliveries: {
     listMine: () => apiRequest<{ deliveries: unknown[] }>("/deliveries"),
-    assign: (input: { orderId: string; riderId: string }) =>
+    assign: (input: {
+      orderId: string;
+      riderId: string;
+      lat?: number | null;
+      lng?: number | null;
+      accuracy?: number | null;
+    }) =>
       apiRequest<{ assignment: unknown }>("/deliveries/assign", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    sendLocation: (input: {
+      assignmentId?: string;
+      orderId?: string;
+      lat: number;
+      lng: number;
+      accuracy?: number | null;
+      heading?: number | null;
+      speed?: number | null;
+      recordedAt?: string | null;
+    }) =>
+      apiRequest<{ ping: unknown }>("/deliveries/location", {
         method: "POST",
         body: JSON.stringify(input),
       }),

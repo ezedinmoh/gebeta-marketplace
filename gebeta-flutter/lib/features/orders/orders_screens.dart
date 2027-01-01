@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/data/catalog_data.dart';
@@ -607,14 +608,22 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
   Widget _buildServerSnapshotView(BuildContext context, CheckoutTrackingSnapshot snapshot) {
     TrackedLocation? primaryRiderLoc;
     String? primaryRiderName;
+    String? primaryRiderPhone;
+    TrackedDeliveryAssignment? primaryAssignment;
     final pickups = <({String label, TrackedLatLng location})>[];
     for (final so in snapshot.sellerOrders) {
       if (so.pickupLocation != null) {
         pickups.add((label: so.businessName, location: so.pickupLocation!));
       }
+      if (primaryAssignment == null && so.deliveryAssignment != null) {
+        primaryAssignment = so.deliveryAssignment;
+        primaryRiderName = so.deliveryAssignment!.riderName;
+        primaryRiderPhone = so.deliveryAssignment!.riderPhone;
+      }
       if (primaryRiderLoc == null && so.deliveryAssignment?.latestLocation != null) {
         primaryRiderLoc = so.deliveryAssignment!.latestLocation;
         primaryRiderName = so.deliveryAssignment!.riderName;
+        primaryRiderPhone = so.deliveryAssignment!.riderPhone;
       }
     }
     final hasMapData =
@@ -729,6 +738,62 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> with WidgetsBin
             ],
           ),
         ),
+        if (primaryAssignment != null)
+          GebetaJourneyCard(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: GebetaColors.plumSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(LucideIcons.bike, size: 20, color: GebetaColors.plum),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          primaryRiderName ?? 'Delivery partner',
+                          style: GebetaText.body(size: 14.5, weight: FontWeight.w700),
+                        ),
+                        if (primaryRiderPhone != null && primaryRiderPhone.isNotEmpty)
+                          Text(
+                            primaryRiderPhone,
+                            style: GebetaText.body(size: 12.5, color: GebetaColors.ink),
+                          ),
+                        Text(
+                          primaryRiderLoc?.freshnessLabel ?? 'Assigned · waiting for live GPS',
+                          style: GebetaText.body(size: 11.5, color: GebetaColors.mutedInk),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (primaryRiderPhone != null && primaryRiderPhone.isNotEmpty) ...[
+                    GebetaIconCircleButton(
+                      icon: LucideIcons.phone,
+                      label: 'Call delivery partner',
+                      onPressed: () => unawaited(
+                        launchUrl(Uri(scheme: 'tel', path: primaryRiderPhone!)),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    GebetaIconCircleButton(
+                      icon: LucideIcons.messageSquare,
+                      label: 'Message delivery partner',
+                      onPressed: () => unawaited(
+                        launchUrl(Uri(scheme: 'sms', path: primaryRiderPhone!)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         if (hasMapData && !isTerminal)
           OsmTrackingMap(
             destination: snapshot.destinationLocation,

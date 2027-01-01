@@ -85,6 +85,7 @@ class TrackedDeliveryAssignment {
   final String status;
   final String riderId;
   final String riderName;
+  final String? riderPhone;
   final String? failureReason;
   final TrackedLocation? latestLocation;
 
@@ -94,6 +95,7 @@ class TrackedDeliveryAssignment {
     required this.status,
     required this.riderId,
     required this.riderName,
+    this.riderPhone,
     this.failureReason,
     this.latestLocation,
   });
@@ -107,6 +109,7 @@ class TrackedDeliveryAssignment {
       status: (raw['status'] as String?) ?? 'assigned',
       riderId: rider is Map ? ((rider['id'] as String?) ?? '') : '',
       riderName: rider is Map ? ((rider['name'] as String?) ?? 'Delivery partner') : 'Delivery partner',
+      riderPhone: rider is Map ? (rider['phone'] as String?) : null,
       failureReason: raw['failureReason'] as String?,
       latestLocation: TrackedLocation.fromJson(raw['latestLocation']),
     );
