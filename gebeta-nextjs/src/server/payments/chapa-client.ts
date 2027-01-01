@@ -165,16 +165,19 @@ export async function verifyChapaPayment(txRef: string): Promise<ChapaVerifyResu
   }
 
   if (!res.ok || !resJson || resJson.status !== "success" || !resJson.data) {
+    const msg = String(resJson?.message || `Chapa verification failed (HTTP ${res.status})`);
+    const isConfigOrAuthError =
+      res.status === 401 || res.status === 403 || /rotate your api key/i.test(msg);
     return {
       success: false,
       status: "FAILED",
-      isTemporary: res.status >= 500,
+      isTemporary: res.status >= 500 || isConfigOrAuthError,
       isCancelled: false,
       amount: 0,
       currency: "ETB",
       txRef,
       gatewayReference: txRef,
-      message: String(resJson?.message || `Chapa verification failed (HTTP ${res.status})`),
+      message: msg,
       rawResponse: resJson,
     };
   }
