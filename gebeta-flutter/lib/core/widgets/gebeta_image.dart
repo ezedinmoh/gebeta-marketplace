@@ -132,7 +132,7 @@ class _AnimatedGebetaLoaderState extends State<_AnimatedGebetaLoader>
     return Container(
       width: widget.width,
       height: widget.height,
-      color: const Color(0xFFF4EFF8),
+      color: Colors.transparent,
       child: Center(
         child: AnimatedBuilder(
           animation: _controller,
