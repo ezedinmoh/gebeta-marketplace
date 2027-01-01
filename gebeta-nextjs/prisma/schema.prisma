@@ -2,8 +2,9 @@ generator client {
   provider = "prisma-client-js"
 }
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 // Phase 1 — Identity, Access, Mobile Tokens, Idempotency & Audit Foundation
 // Designed to stay portable when migrating from SQLite to Neon PostgreSQL.
@@ -128,6 +129,9 @@ model Business {
   deliveryFee     Int       @default(40)
   deliveryMinutes Int       @default(25) // vendor prep/delivery ETA snapshot source
   cover           String? // storefront cover image path
+  address         String?
+  locationLat     Float?
+  locationLng     Float?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   products Product[]
@@ -262,9 +266,10 @@ model OrderItem {
   unitPrice      Int // original selling price per unit (size-resolved) at purchase time
   sellerDiscount Int     @default(0) // seller-funded discount snapshot
   gebetaDiscount Int     @default(0) // Gebeta promotion discount snapshot (per unit)
-  finalPrice     Int // final customer-paid price per unit after discounts
-  promotionId    String?
-  currency       String  @default("ETB")
+  finalPrice        Int // final customer-paid price per unit after discounts
+  promotionId       String?
+  fulfillmentStatus String  @default("pending") // pending | preparing | packing | ready | unavailable | cancelled
+  currency          String  @default("ETB")
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   @@index([orderId])
   @@index([productId])
@@ -329,25 +334,38 @@ model Rider {
   assignments DeliveryAssignment[]
 }
 model DeliveryAssignment {
-  id         String    @id @default(cuid())
-  orderId    String    @unique
-  riderId    String
-  status     String    @default("assigned") // assigned | picked_up | delivered | cancelled
-  assignedAt DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  orderId       String    @unique
+  riderId       String
+  status        String    @default("assigned") // assigned | accepted | picked_up | in_transit | arriving | delivered | failed | returned | cancelled
+  assignedAt    DateTime  @default(now())
+  acceptedAt    DateTime?
+  pickedUpAt    DateTime?
+  deliveredAt   DateTime?
+  failedAt      DateTime?
+  failureReason String?
+  updatedAt     DateTime  @updatedAt
   rider Rider @relation(fields: [riderId], references: [id], onDelete: Cascade)
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   @@index([riderId])
   @@index([status])
 }
 model DeliveryLocationPing {
-  id        String   @id @default(cuid())
-  orderId   String
-  riderId   String
-  lat       Float
-  lng       Float
-  createdAt DateTime @default(now())
+  id           String    @id @default(cuid())
+  orderId      String
+  assignmentId String?
+  riderId      String
+  lat          Float
+  lng          Float
+  accuracy     Float?
+  heading      Float?
+  speed        Float?
+  recordedAt   DateTime?
+  receivedAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
   @@index([orderId, createdAt])
+  @@index([assignmentId, receivedAt])
+  @@index([riderId, receivedAt])
 }
 // Phase 6 — Unified Reviews, Promotions & Gebeta Fee Configuration
 model Review {
