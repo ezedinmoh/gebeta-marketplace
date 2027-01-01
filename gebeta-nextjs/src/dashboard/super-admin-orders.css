@@ -179,21 +179,28 @@
   overflow-y: auto;
 }
 .gd-sa-rider-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 12px;
   padding: 11px 12px;
   border: 1px solid var(--gd-line);
   border-radius: var(--gd-sa-radius-sm);
   background: var(--gd-bg);
   cursor: pointer;
+  width: 100%;
+  box-sizing: border-box;
 }
 .gd-sa-rider-option.is-selected {
   border-color: var(--gd-plum);
   background: var(--gd-tint-plum);
 }
-.gd-sa-rider-option input {
-  width: auto;
+.gd-sa-rider-option input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
   accent-color: var(--gd-plum);
 }
 .gd-sa-rider-option > div {
