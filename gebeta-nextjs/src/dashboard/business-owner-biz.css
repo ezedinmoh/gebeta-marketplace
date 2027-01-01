@@ -244,22 +244,26 @@
   z-index: 80;
   background: rgba(15, 10, 20, 0.56);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
 }
 
 .gd-bb-drawer {
-  width: min(1040px, 100%);
-  height: calc(100dvh - 48px);
-  max-height: calc(100dvh - 48px);
-  background: var(--gd-card);
-  border: 1px solid var(--gd-line);
-  border-radius: 20px;
-  box-shadow: 0 24px 64px #00000045;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: var(--gd-bg, var(--gd-card));
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.gd-bb-drawer-head,
+.gd-bb-drawer-body {
+  padding-inline: max(24px, calc((100vw - 1080px) / 2));
 }
 
 .gd-bb-drawer-head {

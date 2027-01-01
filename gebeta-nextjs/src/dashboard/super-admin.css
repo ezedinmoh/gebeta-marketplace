@@ -248,14 +248,20 @@
 .gd-sa-drawer-wide { width: min(720px, 100vw); }
 .gd-sa-drawer.gd-sa-drawer-page {
   inset: 0;
-  margin: auto;
-  width: min(1040px, calc(100vw - 48px));
-  height: calc(100dvh - 48px);
-  max-height: calc(100dvh - 48px);
-  border-radius: var(--gd-sa-radius-lg, 20px);
-  border: 1px solid var(--gd-line);
-  box-shadow: 0 24px 64px #00000045;
+  margin: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
   overflow: hidden;
+  background: var(--gd-bg, var(--gd-card));
+}
+.gd-sa-drawer.gd-sa-drawer-page > header,
+.gd-sa-drawer.gd-sa-drawer-page > .gd-sa-drawer-body,
+.gd-sa-drawer.gd-sa-drawer-page > footer {
+  padding-inline: max(24px, calc((100vw - 1080px) / 2));
 }
 .gd-sa-drawer-title-group {
   display: flex;
